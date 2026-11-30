@@ -13,7 +13,7 @@ DEFAULT_SETTINGS = {
         "display_mode": "windowed",
         "windowed_scale": 1,
         "vsync_enabled": True,
-        "fps_cap": 30,
+        "fps_cap": 300,
         "brightness": 0,
         "contrast": 0,
         "gamma": 100,

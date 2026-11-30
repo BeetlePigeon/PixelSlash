@@ -29,23 +29,23 @@ class Debug:
         surface = self.game.display.render_surface
         viewport_size = Vec2i(*surface.get_size())
 
+        self.draw_waypoint_tiles(world, surface, viewport_size)
+        self.draw_goal_tiles(world, surface, viewport_size)
+        self.draw_actor_canonical_positions(world, surface, viewport_size)
+
         self.draw_pause_label()
-        self.draw_avoidance_waypoints(world, surface, viewport_size)
-        self.draw_all_cpos(world, surface, viewport_size)
-        self.draw_goal_tile(world, surface, viewport_size)
         self.draw_profiler_overlay()
 
 
-    def draw_pause_label(self):
-        if self.game.sim_paused:
-            text_box_pos = (560, 20)
-            text_surface = self.label_font.render("Paused", False, "white", "black")
-            text_box_rect = text_surface.get_rect(midleft=text_box_pos)
-            self.game.display.render_surface.blit(text_surface, text_box_rect)
+    def draw_actor_canonical_positions(self, world, surface, viewport_size):
+        for actor in world.actor:
+            cpos = world.transform[actor].cpos
+            screen_pos = world_to_screen(cpos, self.game.world.world_camera.position, viewport_size)
+            pygame.draw.circle(surface, "red", (screen_pos.x, screen_pos.y), 2)
 
 
-    def draw_avoidance_waypoints(self, world, surface, viewport_size):
-        sprite_data = self.game.asset_manager.image_metadata["debug_tile"]
+    def draw_waypoint_tiles(self, world, surface, viewport_size):
+        sprite_data = self.game.asset_manager.image_metadata["waypoint_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
         for actor in world.actor:
@@ -60,15 +60,8 @@ class Debug:
                     surface.blit(image, draw_pos)
 
 
-    def draw_all_cpos(self, world, surface, viewport_size):
-        for actor in world.actor:
-            cpos = world.transform[actor].cpos
-            screen_pos = world_to_screen(cpos, self.game.world.world_camera.position, viewport_size)
-            pygame.draw.circle(surface, "red", (screen_pos.x, screen_pos.y), 2)
-
-
-    def draw_goal_tile(self, world, surface, viewport_size):
-        sprite_data = self.game.asset_manager.image_metadata["debug_candidate"]
+    def draw_goal_tiles(self, world, surface, viewport_size):
+        sprite_data = self.game.asset_manager.image_metadata["goal_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
         for actor, nav in world.navigation.items():
@@ -79,6 +72,14 @@ class Debug:
                     screen_pos.y + sprite_offset.y,
                 )
                 surface.blit(image, draw_pos)
+
+
+    def draw_pause_label(self):
+        if self.game.sim_paused:
+            text_box_pos = (560, 20)
+            text_surface = self.label_font.render("Paused", False, "white", "black")
+            text_box_rect = text_surface.get_rect(midleft=text_box_pos)
+            self.game.display.render_surface.blit(text_surface, text_box_rect)
 
 
     def draw_profiler_overlay(self):

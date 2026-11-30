@@ -40,19 +40,11 @@ class AssetManager:
         }
 
         # Debug
-        self.image_metadata["debug_tile"] = {
-            "image": self.load_image("debug", "tile.png"),
+        self.image_metadata["waypoint_tile"] = {
+            "image": self.load_image("debug", "debug_waypoint_decal.png"),
             "anchor": SpriteAnchor.FLOOR_BLOCK
         }
-        self.image_metadata["debug_candidate"] = {
-            "image": self.load_image("debug", "flag.png"),
+        self.image_metadata["goal_tile"] = {
+            "image": self.load_image("debug", "debug_goal_flag.png"),
             "anchor": SpriteAnchor.DEBUG_FLAG
-        }
-        self.image_metadata["debug_tile_alt"] = {
-            "image": self.load_image("debug", "tile_alt.png"),
-            "anchor": SpriteAnchor.FLOOR_BLOCK
-        }
-        self.image_metadata["debug_tile_raised"] = {
-            "image": self.load_image("debug", "tile_raised.png"),
-            "anchor": SpriteAnchor.FLOOR_BLOCK
         }

@@ -34,7 +34,7 @@ class Display:
         self.window = None
         self.toggle = True
 
-        self.fps_caps = [30, 60, 90, 120, 180, 240, 300, 0]  # 0 = uncapped.
+        self.fps_caps = [0, 30, 60, 90, 120, 180, 240, 300]  # 0 = uncapped.
         self.windowed_scales = self.build_windowed_scales()
 
         self.debug_font = pygame.font.Font(None, 18)
