@@ -169,9 +169,6 @@ class StateGameplay(State):
         # Phase 4: Perform goal actions when in range.
         goal_resolution_system(self.game.world)
 
-        # Phase 5: Cleanup
-        self.game.entity_manager.cleanup(self.game.world)
-
 
     def draw(self, surface, render_alpha):
         """Center the camera on the player's rendered position, then draw tile layer, actor layer, and finally UI layer."""

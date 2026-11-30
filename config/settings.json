@@ -1,0 +1,22 @@
+{
+  "audio": {
+    "master_volume": 100,
+    "music_volume": 100,
+    "sound_effect_volume": 100
+  },
+  "controls": {
+    "control_scheme": "modern",
+    "modern_movement_skill_aim_source": "facing",
+    "movement_skill_aim_resolution": 16,
+    "projectile_aim_resolution": 128
+  },
+  "display": {
+    "brightness": 0,
+    "contrast": 0,
+    "display_mode": "windowed",
+    "fps_cap": 300,
+    "gamma": 100,
+    "vsync_enabled": true,
+    "windowed_scale": 1
+  }
+}

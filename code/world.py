@@ -143,8 +143,29 @@ class World:
         self.plus_static_blockers.update(tile + wing for wing in footprints["plus"]["wings"])
 
 
-    def remove_entity(self, eid):
-        print("Entity cleanup not implemented")
+    def delete_entity(self, eid):
+        """
+        Removes the entity from all component maps. This should also remove all references to the entity so it is
+        deleted from memory via Python garbage collection. Used for non-player entities only.
+        """
+        self.tile.discard(eid)
+        self.actor.discard(eid)
+        self.object.discard(eid)
+        self.pf_requests.pop(eid, None)
+        self.single_dynamic_blockers.pop(eid, None)
+        self.plus_dynamic_blockers.pop(eid, None)
+        self.single_static_blockers.discard(eid)
+        self.plus_static_blockers.discard(eid)
+        self.transform.pop(eid, None)
+        self.goal.pop(eid, None)
+        self.footprint.pop(eid, None)
+        self.ai.pop(eid, None)
+        self.navigation.pop(eid, None)
+        self.walk_controller.pop(eid, None)
+        self.skills.pop(eid, None)
+        self.clickbox.pop(eid, None)
+        self.object_interact_range.pop(eid, None)
+        self.sprite.pop(eid, None)
 
 
     def spawn_player(self, spawn_tile):
