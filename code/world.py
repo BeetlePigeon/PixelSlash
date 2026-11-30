@@ -1,10 +1,10 @@
-from support import tile_center
+from support import tile_center, tile_from_cpos
 from objects import Vec2i, Transform
 from camera import Camera
 from render_priority import RenderPriority
 from navigator import Navigator
 from controllers import WalkController
-from occupancy_utils import add_occupancy, footprints
+from occupancy_utils import add_occupancy, remove_occupancy, footprints
 from collections import OrderedDict
 
 
@@ -148,14 +148,13 @@ class World:
         Removes the entity from all component maps. This should also remove all references to the entity so it is
         deleted from memory via Python garbage collection. Used for non-player entities only.
         """
-        self.tile.discard(eid)
-        self.actor.discard(eid)
-        self.object.discard(eid)
+        if eid in self.actor:
+            tile = tile_from_cpos(self.transform[eid].cpos)
+            footprint = self.footprint[eid]
+            remove_occupancy(self, tile, footprint)
+            self.actor.discard(eid)
         self.pf_requests.pop(eid, None)
-        self.single_dynamic_blockers.pop(eid, None)
-        self.plus_dynamic_blockers.pop(eid, None)
-        self.single_static_blockers.discard(eid)
-        self.plus_static_blockers.discard(eid)
+        self.object.discard(eid)
         self.transform.pop(eid, None)
         self.goal.pop(eid, None)
         self.footprint.pop(eid, None)
