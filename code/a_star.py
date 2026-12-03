@@ -142,7 +142,7 @@ def bounded_a_star(world, actor,
 
 @timed
 def multigoal_a_star(world, actor, start: Vec2i, goals: list[Vec2i],
-                     central_tile, footprint: str, max_expansions, weight) -> list | None:
+                     central_tile, footprint: str, max_expansions, weight, diagnostics=None) -> list | None:
     """
     Performs A* to find a path from the start tile to the best legal goal tile.
     Goal tiles are potential engagement positions.
@@ -153,16 +153,18 @@ def multigoal_a_star(world, actor, start: Vec2i, goals: list[Vec2i],
     'world': The game World object.
     'actor': The actor the A* search is for.
     'start': Starting tile of the search.
-    'goals': Potential goal tiles of the search (checked for legality during search, not before.)
+    'goals': Potential goal tiles of the search (checked for legality before path search.)
     'central_tile': The tile the target is currently on. Used for the heuristic.
     'footprint': The actor's footprint. Is either "single" or "plus".
     'max_expansions': How many nodes the algorithm may expand before aborting.
     'weight': A tuning parameter used for the heuristic. Balances cost of path from actor to goal against
      cost of path from goal to target.
+     'diagnostics': Used for performance profiling only.
 
     returns:
     A list of tile center Vec2i's for a successful path or 'None' if A* failed.
     """
+
     if not (0 <= start.x < world.map_width and 0 <= start.y < world.map_height):
         return None        # No path for out of bounds tiles can exist
 
@@ -189,14 +191,33 @@ def multigoal_a_star(world, actor, start: Vec2i, goals: list[Vec2i],
     if not valid_goals:
         return None
 
-    penalties = {
-        goal: weight * heuristic(goal, central_tile)
-        for goal in valid_goals
-    }
+    ordered_goals = []
+    penalties = {}
+
+    for goal in valid_goals:
+        radius = heuristic(goal, central_tile)
+        penalty = weight * radius
+        bound_offset = penalty - radius
+
+        penalties[goal] = penalty
+        ordered_goals.append((bound_offset, penalty, goal))
+
+    ordered_goals.sort(key=lambda item: item[0])
 
     def weighted_h(node):
-        return min(heuristic(node, goal) + penalties[goal]
-                   for goal in valid_goals)
+        node_radius = heuristic(node, central_tile)
+        best = float("inf")
+
+        for bound_offset, penalty, goal in ordered_goals:
+            if node_radius + bound_offset >= best:
+                break
+
+            score = heuristic(node, goal) + penalty
+
+            if score < best:
+                best = score
+
+        return best
 
     # Initialize one A* search
     frontier = [(weighted_h(start), 0, start)]  # f, g, node
@@ -228,6 +249,10 @@ def multigoal_a_star(world, actor, start: Vec2i, goals: list[Vec2i],
                 came_from[neighbor] = current
                 f = new_cost + weighted_h(neighbor)
                 heapq.heappush(frontier, (f, new_cost, neighbor))
+
+    if diagnostics is not None:
+        diagnostics["nodes_expanded"] = nodes_expanded
+        diagnostics["expansion_limit_reached"] = nodes_expanded >= max_expansions
 
     if best_goal is not None:
         return reconstruct_path(came_from, start, best_goal)

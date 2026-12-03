@@ -146,15 +146,16 @@ class World:
     def delete_entity(self, eid):
         """
         Removes the entity from all component maps. This should also remove all references to the entity so it is
-        deleted from memory via Python garbage collection. Used for non-player entities only.
+        deleted from memory via Python garbage collection.
+
+        NON-PLAYER ONLY! Player eid is never deleted, even during death. Handled separately.
         """
-        if eid in self.actor:
+        if eid in self.footprint:
             tile = tile_from_cpos(self.transform[eid].cpos)
             footprint = self.footprint[eid]
             remove_occupancy(self, tile, footprint)
-            self.actor.discard(eid)
+        self.actor.discard(eid)
         self.pf_requests.pop(eid, None)
-        self.object.discard(eid)
         self.transform.pop(eid, None)
         self.goal.pop(eid, None)
         self.footprint.pop(eid, None)
@@ -163,7 +164,6 @@ class World:
         self.walk_controller.pop(eid, None)
         self.skills.pop(eid, None)
         self.clickbox.pop(eid, None)
-        self.object_interact_range.pop(eid, None)
         self.sprite.pop(eid, None)
 
 

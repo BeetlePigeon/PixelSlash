@@ -24,8 +24,8 @@ player_engagement_max_expansions = 1100 # Maximum number of nodes to expand whil
 player_engagement_weight = 0 # Balancing knob used for multi-goal A* heuristic: higher weight prefers tiles
 # closer to the target while lower weight prefers tiles closer to the actor.
 
-player_strategic_avoidance_radius = 5 # Radius = 5 -> pathfind returns path to closest tile to target checking only
-# the 11 x 11 box centered on the actor.
+player_strategic_avoidance_radius = 5 # Radius = 5 -> pathfind returns path to the tile closest to the target checking
+# only the 11 x 11 box centered on the actor.
 
 npc_engagement_max_expansions = 700 # Maximum number of nodes to expand while searching for a path to an
 # engagement tile.
