@@ -4,7 +4,7 @@
 #include <cstdint>
 
 
-// Contiguous two-dimensional grid of dynamic blocker counts.
+// Contiguous two-dimensional grid of blocker counts.
 // Each element represents the number of entities blocking
 // placement of a particular footprint at that tile.
 //

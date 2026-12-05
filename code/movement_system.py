@@ -1,5 +1,5 @@
 from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, position_is_on_edge, get_tiles_traversed
-from occupancy_utils import get_footprint_tiles, add_dynamic_occupancy, remove_dynamic_occupancy
+from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
 from profiler import timed
@@ -29,7 +29,6 @@ def process_walk_controllers(world):
         budget = controller.speed
         nav = world.navigation[actor]
         waypoints = nav.waypoints
-        footprint = world.footprint[actor]
 
         while budget > 0 and nav.goal_tile_center and not nav.blocked and (waypoints or not nav.goal_center_reached):
             old_pos = world.transform[actor].cpos
@@ -54,7 +53,10 @@ def process_walk_controllers(world):
             # slightly so it belongs unambiguously to a single tile.
             new_pos = nudge_past_boundary(new_pos, direction)
             tiles_traversed = get_tiles_traversed(old_pos, new_pos)
-            traversed_legal = all(legal_candidate(world, actor, tile_center(tile)) for tile in tiles_traversed)
+            footprint = world.footprint[actor]
+            center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+            actor_tiles = {center, *wings}
+            traversed_legal = all(legal_tile(world, tile, actor_tiles, footprint) for tile in tiles_traversed)
             if traversed_legal:
                 # Direct line path is unobstructed
                 if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
@@ -97,31 +99,6 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
         elif direction.y < 0:
             y -= 1
     return Vec2i(x, y)
-
-
-def legal_candidate(world, actor, end_pos):
-    """Determines whether the actor footprint can legally occupy 'end_pos' tile."""
-    tile = tile_from_cpos(end_pos)
-    actor_pos = world.transform[actor].cpos
-    footprint = world.footprint[actor]
-    actor_tile, actor_wings = get_footprint_tiles(actor_pos, footprint)
-
-    if tile == actor_tile:
-        return True # Assumes current placement is already legal
-
-    count = 0
-    if tile in actor_wings:
-        count -= 1
-
-    if footprint == "single":
-        count += world.single_dynamic_blockers.get_count(tile.x, tile.y)
-        count += world.single_static_blockers.get_count(tile.x, tile.y)
-
-    elif footprint == "plus":
-        count += world.plus_dynamic_blockers.get_count(tile.x, tile.y)
-        count += world.plus_static_blockers.get_count(tile.x, tile.y)
-
-    return count == 0
 
 
 def mark_walk_controller_blocked(world, actor):

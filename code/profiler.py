@@ -20,8 +20,6 @@ def timed(func):
                 "nodes_expanded": 0,
                 "expansion_limit_reached": False,
                 "weight": weight,
-                "plus_dynamic": world.plus_dynamic_blockers.copy(),
-                "plus_static": world.plus_static_blockers.copy(),
             }
             kwargs["diagnostics"] = diagnostics
 

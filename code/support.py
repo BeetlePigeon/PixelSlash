@@ -48,7 +48,8 @@ def position_is_on_edge(pos: Vec2i) -> bool:
 
 def get_tiles_traversed(a: Vec2i, b: Vec2i) -> list[Vec2i]:
     """
-    Returns a list of tiles intersected by the line from position a to b (not including the tile 'a' is in.)
+    Returns a list of tiles in tile coordinates intersected by the line from position a to b
+    (not including the tile 'a' is in.)
 
     args:
     'a': Starting world position.

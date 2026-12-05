@@ -1,6 +1,6 @@
 import heapq
 from constants import WORLD_UNITS
-from occupancy_utils import get_footprint_tiles
+from occupancy_utils import get_footprint_tiles, legal_tile
 from objects import Vec2i
 from profiler import timed
 
@@ -34,18 +34,8 @@ def get_legal_neighbors(world, current: Vec2i, actor_tiles, footprint: str):
     """
     for dir, move_cost in DIRECTIONS:
         neighbor = current + dir
-        if not (0 <= neighbor.x < world.map_width and 0 <= neighbor.y < world.map_height):
+        if not legal_tile(world, neighbor, actor_tiles, footprint):
             continue
-        if footprint == "single":
-            if neighbor in world.single_static_blockers:
-                continue
-            if world.single_dynamic_blockers[neighbor] > (neighbor in actor_tiles):
-                continue
-        elif footprint == "plus":
-            if neighbor in world.plus_static_blockers:
-                continue
-            if world.plus_dynamic_blockers[neighbor] > (neighbor in actor_tiles):
-                continue
         yield neighbor, move_cost
 
 
@@ -174,18 +164,8 @@ def multigoal_a_star(world, actor, start: Vec2i, goals: list[Vec2i],
 
     for goal in goals:
         # Filter goals: no out of bounds or obstructed tiles
-        if not (0 <= goal.x < world.map_width and 0 <= goal.y < world.map_height):
+        if not legal_tile(world, goal, actor_tiles, footprint):
             continue
-        if footprint == "single":
-            if goal in world.single_static_blockers:
-                continue
-            if world.single_dynamic_blockers[goal] > (goal in actor_tiles):
-                continue
-        elif footprint == "plus":
-            if goal in world.plus_static_blockers:
-                continue
-            if world.plus_dynamic_blockers[goal] > (goal in actor_tiles):
-                continue
         valid_goals.add(goal)
 
     if not valid_goals:

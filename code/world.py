@@ -89,16 +89,13 @@ class World:
         self.map_tile_data = None
         self.map_width = None
         self.map_height = None
+        # All blocker grids are dense contiguous C++ vectors keyed by tile. Each tile has a count >= 0.
+        # For example, single_dynamic_blockers.get_count(3, 2) -> 1 corresponds to tile (3, 2) having count 1 so it is
+        # blocked for entities having a 'single' shaped footprint.
         self.single_dynamic_blockers = None
-        # single_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'single' footprint since
-        # there are three actors dynamically blocking it.
-        self.plus_dynamic_blockers = None
-        # plus_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'plus' footprint since
-        # there are three actors dynamically blocking it.
         self.single_static_blockers = None
-        # single_static_blockers = {Vec2i(1, 1)} # Actors with 'single' footprint cannot stand at tile (1, 1).
+        self.plus_dynamic_blockers = None
         self.plus_static_blockers = None
-        # plus_static_blockers = {Vec2i(1, 1)} # Actors with 'plus' footprint cannot stand at tile (1, 1).
 
 
     def load_area(self, area_map):
@@ -129,7 +126,7 @@ class World:
                 eid = self.entity_manager.create()
                 if tile_type == 0:
                     image_metadata = self.game.asset_manager.image_metadata["block"]
-                    self.update_static_blockage(tile, 1)
+                    self.add_static_occupancy(tile)
                 elif tile_type == 1:
                     image_metadata = self.game.asset_manager.image_metadata["water"]
                 self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
@@ -140,13 +137,17 @@ class World:
                 }
 
 
-    def update_static_blockage(self, tile, delta):
-        """Increments the static occupancy count at tile (x, y) by delta. Delta is either 1 or -1."""
-        self.single_static_blockers.update_count(tile.x, tile.y, delta)
-        self.plus_static_blockers.update_count(tile.x, tile.y, delta)
+    def add_static_occupancy(self, tile):
+        """
+        Increments the static occupancy count of tiles affected by static blocker being placed at (x, y) by 1.
+        This includes the tile itself, as well as cardinally adjacent tiles for 'plus' shaped entities.
+        """
+        self.single_static_blockers.update_count(tile.x, tile.y, 1)
+        self.plus_static_blockers.update_count(tile.x, tile.y, 1)
         for wing_offset in footprints["plus"]["wings"]:
             plus_tile = tile + wing_offset
-            self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, delta)
+            if self.plus_static_blockers.in_bounds(plus_tile.x, plus_tile.y):
+                self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, 1)
 
 
     def delete_entity(self, eid):
@@ -202,7 +203,7 @@ class World:
         eid = self.entity_manager.create()
         tile = Vec2i(28, 18)
         self.object.add(eid)
-        self.update_static_blockage(tile, 1)
+        self.add_static_occupancy(tile)
         self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
         image_metadata = self.game.asset_manager.image_metadata["chest"]
         self.clickbox[eid] = {

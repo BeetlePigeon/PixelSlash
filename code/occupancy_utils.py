@@ -34,6 +34,25 @@ def get_footprint_tiles(pos: Vec2i, footprint: str) -> tuple[Vec2i, list[Vec2i]]
     return center, wings
 
 
+def legal_tile(world, tile, actor_tiles, footprint):
+    """Determines whether the actor footprint can legally occupy 'tile' (position in tile coordinates.)"""
+    if not (0 <= tile.x < world.map_width and 0 <= tile.y < world.map_height):
+        return False
+
+    if footprint == "single":
+        if world.single_static_blockers.get_count(tile.x, tile.y) > 0:
+            return False
+        if world.single_dynamic_blockers.get_count(tile.x, tile.y) > (tile in actor_tiles):
+            return False
+    elif footprint == "plus":
+        if world.plus_static_blockers.get_count(tile.x, tile.y) > 0:
+            return False
+        if world.plus_dynamic_blockers.get_count(tile.x, tile.y) > (tile in actor_tiles):
+            return False
+
+    return True
+
+
 def add_dynamic_occupancy(world, tile: Vec2i, footprint: str) -> None:
     update_dynamic_occupancy(world, tile, footprint, 1)
 
