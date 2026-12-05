@@ -1,5 +1,5 @@
 from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, position_is_on_edge, get_tiles_traversed
-from occupancy_utils import get_footprint_tiles, add_occupancy, remove_occupancy
+from occupancy_utils import get_footprint_tiles, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
 from profiler import timed
@@ -58,8 +58,8 @@ def process_walk_controllers(world):
             if traversed_legal:
                 # Direct line path is unobstructed
                 if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
-                    remove_occupancy(world, tile_from_cpos(old_pos), footprint) # Remove footprint from old tile
-                    add_occupancy(world, tile_from_cpos(new_pos), footprint) # Add footprint at new tile
+                    remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint) # Remove footprint from old tile
+                    add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint) # Add footprint at new tile
                 world.transform[actor].cpos = new_pos
                 budget -= norm(displacement)
             else:
@@ -100,19 +100,7 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 
 def legal_candidate(world, actor, end_pos):
-    """
-    Determines whether the actor can legally occupy 'end_pos'.
-
-    A possible future implementation using DDA Grid Traversal (checks intermediate
-        footprint positions along the movement trajectory.):
-     1) Obtain the list of tiles crossed by moving from current position to 'end_pos'.
-     2) Check footprint placement validity at each of those tiles using above rules. If any are illegal, return
-        False.
-     3) Otherwise return True.
-
-     Optional improvement: evaluate placement validity sequentially as each new tile is crossed and early
-        return False if invalid placement found, instead of finding all tiles crossed and then checking.
-    """
+    """Determines whether the actor footprint can legally occupy 'end_pos' tile."""
     tile = tile_from_cpos(end_pos)
     actor_pos = world.transform[actor].cpos
     footprint = world.footprint[actor]
@@ -126,12 +114,12 @@ def legal_candidate(world, actor, end_pos):
         count -= 1
 
     if footprint == "single":
-        count += world.single_dynamic_blockers[tile]
-        count += 1 if tile in world.single_static_blockers else 0
+        count += world.single_dynamic_blockers.get_count(tile.x, tile.y)
+        count += world.single_static_blockers.get_count(tile.x, tile.y)
 
     elif footprint == "plus":
-        count += world.plus_dynamic_blockers[tile]
-        count += 1 if tile in world.plus_static_blockers else 0
+        count += world.plus_dynamic_blockers.get_count(tile.x, tile.y)
+        count += world.plus_static_blockers.get_count(tile.x, tile.y)
 
     return count == 0
 

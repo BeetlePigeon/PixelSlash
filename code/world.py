@@ -4,8 +4,13 @@ from camera import Camera
 from render_priority import RenderPriority
 from navigator import Navigator
 from controllers import WalkController
-from occupancy_utils import add_occupancy, remove_occupancy, footprints
+from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from collections import OrderedDict
+import os
+dll_directory = os.add_dll_directory(
+    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
+)
+from occupancy_native import BlockerGrid
 
 
 class World:
@@ -29,26 +34,13 @@ class World:
         # Component Setup
         """Entities only receive the components that are relevant to their behavior."""
         # Tag components
-        self.tile = set()       # Entities representing map tiles.
-        self.actor = set()      # Entities capable of acting/moving.
+        self.actor = set()      # Entities such as the player and enemy characters.
         self.object = set()     # World objects that can be interacted with, distinct from actors/tiles.
 
         self.last_search = 0                    # The tick the last A* path search was called.
         self.pf_requests = OrderedDict()        # Stores 'actor': 'tick' on the tick an actor requests a pathfind.
         # pf_requests[3] -> 510                 # Actor with eid 3 requested a pathfind on tick 510.
         # Actors who request waypoint generation enter the queue and are processed in FIFO order.
-        self.single_dynamic_blockers = {}
-        # single_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'single' footprint since
-        # there are three actors dynamically blocking it.
-        self.plus_dynamic_blockers = {}
-        # plus_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'plus' footprint since
-        # there are three actors dynamically blocking it.
-        self.single_static_blockers = set()
-        # single_static_blockers = {Vec2i(1, 1)} # Actors with 'single' footprint cannot stand at tile (1, 1).
-        self.plus_static_blockers = set()
-        # plus_static_blockers = {Vec2i(1, 1)} # Actors with 'plus' footprint cannot stand at tile (1, 1).
-        #
-        # Dynamic blocker maps are dense. Static blocker maps are sparse.
 
         # Gameplay components
         self.transform = {}             # World position and elevation.
@@ -91,15 +83,22 @@ class World:
         #   "priority": ...,        # RenderPriority; breaks depth ties.
         # }
 
-        # Initialize the map, player, and camera variables
+        # Initialize the map, occupancy grids, player, and camera variables
         self.player = None
         self.world_camera = Camera()
-        self.map = None
+        self.map_tile_data = None
         self.map_width = None
         self.map_height = None
-
-        # Debug
-        self.debug_setup()
+        self.single_dynamic_blockers = None
+        # single_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'single' footprint since
+        # there are three actors dynamically blocking it.
+        self.plus_dynamic_blockers = None
+        # plus_dynamic_blockers[Vec2i(9, 2)] -> 3 # Tile (9, 2) is blocked for actors with 'plus' footprint since
+        # there are three actors dynamically blocking it.
+        self.single_static_blockers = None
+        # single_static_blockers = {Vec2i(1, 1)} # Actors with 'single' footprint cannot stand at tile (1, 1).
+        self.plus_static_blockers = None
+        # plus_static_blockers = {Vec2i(1, 1)} # Actors with 'plus' footprint cannot stand at tile (1, 1).
 
 
     def load_area(self, area_map):
@@ -112,35 +111,42 @@ class World:
         # Center the camera on the player
         self.world_camera.center_on(self.transform[self.player].cpos)
 
+        # Debug
+        self.debug_area_setup()
+
 
     def load_map_tiles(self, area_map):
-        self.map = area_map
+        self.map_tile_data = area_map
+        self.map_width = len(self.map_tile_data[0])
+        self.map_height = len(self.map_tile_data)
+        self.single_dynamic_blockers = BlockerGrid(self.map_width, self.map_height)
+        self.plus_dynamic_blockers = BlockerGrid(self.map_width, self.map_height)
+        self.single_static_blockers = BlockerGrid(self.map_width, self.map_height)
+        self.plus_static_blockers = BlockerGrid(self.map_width, self.map_height)
         for y, row in enumerate(area_map):
             for x, tile_type in enumerate(row):
                 tile = Vec2i(x, y)
                 eid = self.entity_manager.create()
-                self.tile.add(eid)
                 if tile_type == 0:
                     image_metadata = self.game.asset_manager.image_metadata["block"]
-                    self.add_static_blockage_tiles(tile)
+                    self.update_static_blockage(tile, 1)
                 elif tile_type == 1:
                     image_metadata = self.game.asset_manager.image_metadata["water"]
-                self.single_dynamic_blockers[tile] = 0
-                self.plus_dynamic_blockers[tile] = 0
                 self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
                 self.sprite[eid] = {
                     "image_metadata": image_metadata,
                     "depth_offset": - image_metadata["image"].get_height() // 2, # Use the very top of the tile for depth sort.
                     "priority": RenderPriority.FLOOR,
                 }
-        self.map_width = len(self.map[0])
-        self.map_height = len(self.map)
 
 
-    def add_static_blockage_tiles(self, tile):
-        self.single_static_blockers.add(tile + footprints["single"]["center"])
-        self.plus_static_blockers.add(tile + footprints["plus"]["center"])
-        self.plus_static_blockers.update(tile + wing for wing in footprints["plus"]["wings"])
+    def update_static_blockage(self, tile, delta):
+        """Increments the static occupancy count at tile (x, y) by delta. Delta is either 1 or -1."""
+        self.single_static_blockers.update_count(tile.x, tile.y, delta)
+        self.plus_static_blockers.update_count(tile.x, tile.y, delta)
+        for wing_offset in footprints["plus"]["wings"]:
+            plus_tile = tile + wing_offset
+            self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, delta)
 
 
     def delete_entity(self, eid):
@@ -153,7 +159,7 @@ class World:
         if eid in self.footprint:
             tile = tile_from_cpos(self.transform[eid].cpos)
             footprint = self.footprint[eid]
-            remove_occupancy(self, tile, footprint)
+            remove_dynamic_occupancy(self, tile, footprint)
         self.actor.discard(eid)
         self.pf_requests.pop(eid, None)
         self.transform.pop(eid, None)
@@ -173,7 +179,7 @@ class World:
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.footprint[eid] = "plus"
-        add_occupancy(self, spawn_tile, self.footprint[eid])
+        add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
@@ -188,7 +194,7 @@ class World:
         return eid
 
 
-    def debug_setup(self):
+    def debug_area_setup(self):
         self.spawn_chest()
 
 
@@ -196,7 +202,7 @@ class World:
         eid = self.entity_manager.create()
         tile = Vec2i(28, 18)
         self.object.add(eid)
-        self.add_static_blockage_tiles(tile)
+        self.update_static_blockage(tile, 1)
         self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
         image_metadata = self.game.asset_manager.image_metadata["chest"]
         self.clickbox[eid] = {
@@ -222,7 +228,7 @@ class World:
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.footprint[eid] = "plus"
-        add_occupancy(self, spawn_tile, self.footprint[eid])
+        add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
             "think_cooldown": 10,
