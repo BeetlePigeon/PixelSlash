@@ -13,7 +13,11 @@ def tiles_to_positions(path):
 
 @timed
 def bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds):
-    """Uses the native bounded A* to look for a path to the best tile towards the goal within the bounds."""
+    """
+    Uses the native bounded A* to look for a path to the best tile towards the goal within the bounds.
+
+    Returns a list of Vec2i tile coordinates, including the start tile. Empty list indicates search failure.
+    """
     if footprint == "single":
         static_blockers = world.single_static_blockers
         dynamic_blockers = world.single_dynamic_blockers
@@ -33,7 +37,11 @@ def bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds):
 
 @timed
 def multigoal_a_star(world, actor, start_tile, goals, central_tile, footprint, expansions, weight):
-    """Uses the native multigoal A* to look for a path to the best goal tile based on the weighted heuristic."""
+    """
+    Uses the native multigoal A* to look for a path to the best goal tile based on the weighted heuristic.
+
+    Returns a list of Vec2i tile coordinates, including the start tile. Empty list indicates search failure.
+    """
     if footprint == "single":
         static_blockers = world.single_static_blockers
         dynamic_blockers = world.single_dynamic_blockers

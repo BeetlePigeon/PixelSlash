@@ -5,7 +5,7 @@ import pygame
 import sys
 import random
 from test_scenarios import scenarios
-from profiler import path_search_results, print_timings, clear_timings, write_path_search_results
+from profiler import print_timings, clear_timings
 from area_maps import area_maps
 
 
@@ -126,8 +126,6 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
 
 if __name__ == '__main__':
     with open("path_search_diagnostics.txt", "w", encoding="utf-8") as file:
-        path_search_results.clear()
         run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=True, simulated_fps=300)
-#        write_path_search_results(file, "open_chase", limit=100)
     pygame.quit()
     sys.exit()

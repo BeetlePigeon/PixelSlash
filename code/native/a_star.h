@@ -71,8 +71,8 @@ inline std::vector<Vec2i> reconstruct_path(const std::unordered_map<Vec2i, Vec2i
     return path;
 }
 // A node in the A* frontier.
-// f: Estimated total path cost from the start tile to this node tile.
-// g: Actual path cost from the start tile to this node tile.
+// f: Estimated total cost of reaching goal through this node.
+// g: Actual path cost from the start tile to this node.
 struct PathNode
 {
     double f;
@@ -240,9 +240,6 @@ inline std::vector<Vec2i> bounded_a_star(
         return {}; // Start node must be in map boundaries. If this line triggers, the actor is OOB.
     }
 
-    // Used for search throttling
-    int nodes_expanded = 0;
-
     // Used for array indexing
     int search_width = maximum.x - minimum.x + 1;
     int search_height = maximum.y - minimum.y + 1;
@@ -252,7 +249,8 @@ inline std::vector<Vec2i> bounded_a_star(
 
     // Initialize search
     std::priority_queue<PathNode, std::vector<PathNode>, std::greater<PathNode>> frontier; // (f, g, node)
-    frontier.push({heuristic(start, goal), 0, start});
+    double initial_f = heuristic(start, goal);
+    frontier.push({initial_f, 0, start});
     // Max # of nodes in search is w * h, so that's why g_score and came_from are given this many elements.
     // g_score for each element is initialized to infinity but will get updated during search.
     std::vector<int> g_score(search_width * search_height, std::numeric_limits<int>::max());
@@ -272,8 +270,6 @@ inline std::vector<Vec2i> bounded_a_star(
         {
             continue;
         }
-
-        nodes_expanded += 1;
 
         std::pair<int, int> score{heuristic(current, goal), g};
 
@@ -305,7 +301,7 @@ inline std::vector<Vec2i> bounded_a_star(
             {
                 g_score[neighbor_index] = new_cost;
                 came_from[neighbor_index] = current;
-                int f = new_cost + heuristic(neighbor, goal);
+                double f = new_cost + heuristic(neighbor, goal);
                 frontier.push({f, new_cost, neighbor});
             }
         }

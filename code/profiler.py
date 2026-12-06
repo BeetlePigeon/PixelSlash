@@ -5,30 +5,13 @@ from pprint import pprint
 
 
 timings = {}
-path_search_results = []
 
 
 def timed(func):
     def wrapper(*args, **kwargs):
-        if func.__name__ == "multigoal_a_star":
-            world, actor, start, goals, central_tile, footprint, max_expansions, weight = args
-            diagnostics = {
-                "tick": world.tick,
-                "start": start,
-                "central_tile": central_tile,
-                "max_expansions": max_expansions,
-                "nodes_expanded": 0,
-                "expansion_limit_reached": False,
-                "weight": weight,
-            }
-#            kwargs["diagnostics"] = diagnostics
-
         start = time.perf_counter_ns()
         result = func(*args, **kwargs)
         elapsed = time.perf_counter_ns() - start
-        if func.__name__ == "multigoal_a_star":
-            diagnostics["path"] = result.copy() if result is not None else None
-            path_search_results.append((diagnostics, elapsed))
         if func.__qualname__ not in timings:
             timings[func.__qualname__] = []
         timings[func.__qualname__].append(elapsed)
@@ -66,24 +49,3 @@ def print_timings():
 
 def clear_timings():
     timings.clear()
-
-
-def write_path_search_results(file, scenario_name, limit=None):
-    sorted_results = sorted(path_search_results, key=lambda item: item[1], reverse=True)
-
-    if limit is not None:
-        sorted_results = sorted_results[:limit]
-
-    file.write(f"\n{'=' * 80}\n")
-    file.write(f"SCENARIO: {scenario_name}\n")
-    file.write(f"Total path searches: {len(sorted_results)}\n")
-    file.write(f"{'=' * 80}\n\n")
-
-    for i, (diagnostics, elapsed) in enumerate(sorted_results, start=1):
-        file.write(f"Search #{i}\n")
-        file.write(f"Elapsed: {elapsed / 1_000_000:.3f} ms\n")
-
-        pprint(diagnostics, stream=file, width=100,
-               sort_dicts=False, compact=True)
-
-        file.write(f"\n{'-' * 80}\n\n")
