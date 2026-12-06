@@ -1,19 +1,11 @@
 from objects import Vec2i
 from constants import WORLD_UNITS
 import math
-import os
-dll_directory = os.add_dll_directory(
-    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
-)
-import occupancy_native as native
+from native_wrapper import native_Vec2i
 
 
-def python_to_native_vec(v: Vec2i) -> native.Vec2i:
-    return native.Vec2i(v.x, v.y)
-
-
-def native_to_python_vecs(vecs: list[native.Vec2i]) -> list[Vec2i]:
-    return [Vec2i(vec.x, vec.y) for vec in vecs]
+def python_to_native_vec(v: Vec2i) -> native_Vec2i:
+    return native_Vec2i(v.x, v.y)
 
 
 def norm(vector: Vec2i) -> int:

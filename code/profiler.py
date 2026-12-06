@@ -21,7 +21,7 @@ def timed(func):
                 "expansion_limit_reached": False,
                 "weight": weight,
             }
-            kwargs["diagnostics"] = diagnostics
+#            kwargs["diagnostics"] = diagnostics
 
         start = time.perf_counter_ns()
         result = func(*args, **kwargs)

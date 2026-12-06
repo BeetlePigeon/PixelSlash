@@ -6,11 +6,7 @@ from navigator import Navigator
 from controllers import WalkController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from collections import OrderedDict
-import os
-dll_directory = os.add_dll_directory(
-    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
-)
-from occupancy_native import BlockerGrid
+from native_wrapper import BlockerGrid
 
 
 class World:

@@ -37,9 +37,7 @@ class Harness:
         }
 
 
-    def run(self, simulated_fps=60, num_ticks=99999, visualize=True, native=False):
-        if native:
-            self.game.state.debug.use_native_pf = True
+    def run(self, simulated_fps=60, num_ticks=99999, visualize=True):
         for _ in range(num_ticks):
             if visualize:
                 self.game.clock.tick(simulated_fps)
@@ -107,7 +105,7 @@ class Harness:
         )
 
 
-def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulated_fps=300, native=False):
+def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulated_fps=300):
     """
     Runs a test scenario and collects and prints statistics after all trials are completed.
 
@@ -121,7 +119,7 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
     """
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
-        harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps, native=native)
+        harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
     print_timings()
     clear_timings()
 
@@ -129,10 +127,7 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
 if __name__ == '__main__':
     with open("path_search_diagnostics.txt", "w", encoding="utf-8") as file:
         path_search_results.clear()
-        run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=2000, visualize=True, simulated_fps=300, native=False)
-        run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=2000, visualize=True, simulated_fps=300, native=True)
+        run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=True, simulated_fps=300)
 #        write_path_search_results(file, "open_chase", limit=100)
-#        run_scenario(scenarios["collapse_inwards"], num_trials=0, num_ticks=1000, visualize=True, simulated_fps=300)
-#        write_path_search_results(file, "collapse_inwards", limit=3)
     pygame.quit()
     sys.exit()

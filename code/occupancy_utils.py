@@ -1,12 +1,5 @@
 from support import Vec2i, tile_from_cpos
-import os
-
-
-dll_directory = os.add_dll_directory(
-    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
-)
-
-import occupancy_native
+from native_wrapper import native_legal_tile
 
 
 footprints = {
@@ -45,6 +38,7 @@ def get_footprint_tiles(pos: Vec2i, footprint: str) -> tuple[Vec2i, list[Vec2i]]
 def legal_tile(world, tile, actor_tiles, footprint):
     """
     Determines whether the actor footprint can legally occupy 'tile' (position in tile coordinates.)
+    Uses the native C++ implementation to check as blocker grids are contained there.
 
     'actor_tiles': Tiles to which the actor contributes a blocker count in its own footprint-specific
      dynamic blocker grid. Used to exclude the actor's own occupancy.
@@ -58,7 +52,7 @@ def legal_tile(world, tile, actor_tiles, footprint):
         dynamic_blockers = world.plus_dynamic_blockers
     own_blocker = tile in actor_tiles
 
-    return occupancy_native.legal_tile(static_blockers, dynamic_blockers, tile.x, tile.y, own_blocker)
+    return native_legal_tile(static_blockers, dynamic_blockers, tile.x, tile.y, own_blocker)
 
 
 def add_dynamic_occupancy(world, tile: Vec2i, footprint: str) -> None:

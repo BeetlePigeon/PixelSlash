@@ -2,9 +2,8 @@ from objects import Vec2i
 from support import norm, tile_from_cpos, tile_center, chebyshev_distance
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range
 import math
-from a_star import native_bounded_a_star, native_multigoal_a_star, bounded_a_star, multigoal_a_star
+from a_star import bounded_a_star, multigoal_a_star
 from profiler import timed
-import random
 
 
 # Navigation parameters
@@ -34,9 +33,6 @@ npc_engagement_weight = 2.1 # Balancing knob used for multi-goal A* heuristic: h
 
 npc_strategic_avoidance_radius = 3 # Radius = 3 -> pathfind returns path to closest tile to target checking only
 # the 7 x 7 box centered on the actor.
-
-npc_random_avoidance_radius = 3 # LEGACY. Radius = 3 -> select a random tile in the 7 x 7 box centered on the actor
-# which is then used for single goal A*.
 
 
 @timed
@@ -191,22 +187,6 @@ def generate_player_reroute_waypoints(world, actor, current_tile, footprint):
             return []
 
 
-def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
-    target_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
-    bounds = (
-        Vec2i(start_tile.x - player_strategic_avoidance_radius, start_tile.y - player_strategic_avoidance_radius),
-        Vec2i(start_tile.x + player_strategic_avoidance_radius, start_tile.y + player_strategic_avoidance_radius),
-    )
-    if world.game.state.debug.use_native_pf:
-        waypoints = native_bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
-    else:
-        waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
-    if waypoints:
-        # Avoidance waypoints don't connect to the goal tile so manually add it as the last waypoint.
-        waypoints.append(world.navigation[actor].goal_tile_center)
-    return waypoints
-
-
 def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """
     Uses multiple goal A* (unbounded) to find a path to a viable engagement position.
@@ -214,32 +194,33 @@ def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, 
      and strictly chooses the closest legal engagement tile to the player.
     """
     potential_goals = all_tiles_in_completion_range(world, actor)
-    if world.game.state.debug.use_native_pf:
-        waypoints = native_multigoal_a_star(
-            world, actor, start_tile, potential_goals, target_tile, footprint,
-            player_engagement_max_expansions, player_engagement_weight
-        )
-    else:
-        waypoints = multigoal_a_star(
-            world, actor, start_tile, potential_goals, target_tile, footprint,
-            player_engagement_max_expansions, player_engagement_weight
-        )
+    waypoints = multigoal_a_star(
+        world, actor, start_tile, potential_goals, target_tile, footprint,
+        player_engagement_max_expansions, player_engagement_weight
+    )
+    return waypoints
+
+
+def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
+    target_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
+    bounds = (
+        Vec2i(start_tile.x - player_strategic_avoidance_radius, start_tile.y - player_strategic_avoidance_radius),
+        Vec2i(start_tile.x + player_strategic_avoidance_radius, start_tile.y + player_strategic_avoidance_radius),
+    )
+    waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
+    if waypoints:
+        # Avoidance waypoints don't connect to the goal tile so manually add it as the last waypoint.
+        waypoints.append(world.navigation[actor].goal_tile_center)
     return waypoints
 
 
 def generate_npc_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """Uses multiple goal A* (unbounded) to find a path to a viable engagement position."""
     potential_goals = all_tiles_in_completion_range(world, actor)
-    if world.game.state.debug.use_native_pf:
-        waypoints = native_multigoal_a_star(
-            world, actor, start_tile, potential_goals, target_tile, footprint,
-            npc_engagement_max_expansions, npc_engagement_weight
-        )
-    else:
-        waypoints = multigoal_a_star(
-            world, actor, start_tile, potential_goals, target_tile, footprint,
-            npc_engagement_max_expansions, npc_engagement_weight
-        )
+    waypoints = multigoal_a_star(
+        world, actor, start_tile, potential_goals, target_tile, footprint,
+        npc_engagement_max_expansions, npc_engagement_weight
+    )
     return waypoints
 
 
@@ -249,21 +230,16 @@ def generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
     region which reduces the most distance to the target.
     """
     goal = world.goal[actor]
-    mode = goal["mode"]
-    target = goal["target"]
     goal_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
-    if mode == "walk":
+    if goal["mode"] == "walk":
         target_tile = goal_tile
     else:
-        target_tile = tile_from_cpos(world.transform[target].cpos)
+        target_tile = tile_from_cpos(world.transform[goal["target"]].cpos)
     bounds = (
         Vec2i(start_tile.x - npc_strategic_avoidance_radius, start_tile.y - npc_strategic_avoidance_radius),
         Vec2i(start_tile.x + npc_strategic_avoidance_radius, start_tile.y + npc_strategic_avoidance_radius),
     )
-    if world.game.state.debug.use_native_pf:
-        waypoints = native_bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
-    else:
-        waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
+    waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
     return waypoints
 
 
@@ -323,19 +299,3 @@ def get_closest_in_range_tile(world, actor, target, tile_range) -> Vec2i | None:
                 best_world_dist = world_dist
 
     return closest
-
-
-def LEGACY_generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
-    """
-    NOT CURRENTLY USED.
-
-    Generates a path to a random close-by tile that functionally helps the actor
-    jostle around past blockages and eases congestion in a visually non-uniform way.
-
-    If you want to revive this you need to adapt one of the existing A* and add a return of the waypoints generated.
-    """
-    random_tile_offset = Vec2i(
-        random.randint(-npc_random_avoidance_radius, npc_random_avoidance_radius),
-        random.randint(-npc_random_avoidance_radius, npc_random_avoidance_radius),
-    )
-    avoidance_goal_tile = start_tile + random_tile_offset

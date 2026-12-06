@@ -10,7 +10,6 @@ class Debug:
         self.game = game
         font_path = Path(__file__).resolve().parent.parent
         self.label_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 16)
-        self.use_native_pf = False
 
 
     def process_debug_inputs(self, input_state):
