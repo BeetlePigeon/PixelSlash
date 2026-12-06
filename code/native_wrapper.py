@@ -1,7 +1,3 @@
-import os
-dll_directory = os.add_dll_directory(
-    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
-)
 import occupancy_native as native
 
 
