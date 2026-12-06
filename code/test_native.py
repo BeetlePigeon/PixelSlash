@@ -6,10 +6,11 @@ dll_directory = os.add_dll_directory(
 )
 
 
-from occupancy_native import BlockerGrid
+from occupancy_native import BlockerGrid, legal_tile
 
 
-grid = BlockerGrid(10, 10)
-print(grid.get_count(2, 2))
-grid.update_count(2, 2, 1)
-print(grid.get_count(2, 2))
+static_grid = BlockerGrid(10, 10)
+dynamic_grid = BlockerGrid(10, 10)
+dynamic_grid.update_count(2, 2, 1)
+result = legal_tile(static_grid, dynamic_grid, 2, 2, True)
+print(result)

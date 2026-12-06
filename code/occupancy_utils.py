@@ -1,4 +1,12 @@
 from support import Vec2i, tile_from_cpos
+import os
+
+
+dll_directory = os.add_dll_directory(
+    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
+)
+
+import occupancy_native
 
 
 footprints = {
@@ -35,22 +43,22 @@ def get_footprint_tiles(pos: Vec2i, footprint: str) -> tuple[Vec2i, list[Vec2i]]
 
 
 def legal_tile(world, tile, actor_tiles, footprint):
-    """Determines whether the actor footprint can legally occupy 'tile' (position in tile coordinates.)"""
-    if not (0 <= tile.x < world.map_width and 0 <= tile.y < world.map_height):
-        return False
+    """
+    Determines whether the actor footprint can legally occupy 'tile' (position in tile coordinates.)
 
+    'actor_tiles': Tiles to which the actor contributes a blocker count in its own footprint-specific
+     dynamic blocker grid. Used to exclude the actor's own occupancy.
+    'footprint': Either 'single' or 'plus'.
+    """
     if footprint == "single":
-        if world.single_static_blockers.get_count(tile.x, tile.y) > 0:
-            return False
-        if world.single_dynamic_blockers.get_count(tile.x, tile.y) > (tile in actor_tiles):
-            return False
+        static_blockers = world.single_static_blockers
+        dynamic_blockers = world.single_dynamic_blockers
     elif footprint == "plus":
-        if world.plus_static_blockers.get_count(tile.x, tile.y) > 0:
-            return False
-        if world.plus_dynamic_blockers.get_count(tile.x, tile.y) > (tile in actor_tiles):
-            return False
+        static_blockers = world.plus_static_blockers
+        dynamic_blockers = world.plus_dynamic_blockers
+    own_blocker = tile in actor_tiles
 
-    return True
+    return occupancy_native.legal_tile(static_blockers, dynamic_blockers, tile.x, tile.y, own_blocker)
 
 
 def add_dynamic_occupancy(world, tile: Vec2i, footprint: str) -> None:
