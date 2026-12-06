@@ -14,26 +14,46 @@ dll_directory = os.add_dll_directory(
 import occupancy_native as native
 
 
-def native_bounded_a_star(world, actor, start,
+@timed
+def native_bounded_a_star(world, actor, start_tile,
                           target_tile, footprint,
                           bounds):
-    center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
-    actor_tiles = {center, *wings}
-    native_actor_tiles = [python_to_native_vec(tile) for tile in actor_tiles]
     if footprint == "single":
         static_blockers = world.single_static_blockers
         dynamic_blockers = world.single_dynamic_blockers
     elif footprint == "plus":
         static_blockers = world.plus_static_blockers
         dynamic_blockers = world.plus_dynamic_blockers
-    min_bound, max_bound = python_to_native_vec(bounds[0]), python_to_native_vec(bounds[1])
-    native_start = python_to_native_vec(start)
+    native_start = python_to_native_vec(start_tile)
     native_target_tile = python_to_native_vec(target_tile)
+    center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+    actor_tiles = {center, *wings}
+    native_actor_tiles = [python_to_native_vec(tile) for tile in actor_tiles]
+    min_bound, max_bound = python_to_native_vec(bounds[0]), python_to_native_vec(bounds[1])
     native_path_result = native.bounded_a_star(static_blockers, dynamic_blockers, native_start, native_target_tile,
-                                   native_actor_tiles, min_bound, max_bound)
-    python_path_result = native_to_python_vecs(native_path_result)
-    path_tiles = tiles_to_positions(python_path_result)
-    return path_tiles
+                                               native_actor_tiles, min_bound, max_bound)
+    return tiles_to_positions(native_path_result)
+
+
+@timed
+def native_multigoal_a_star(world, actor, start_tile,
+                            goals, central_tile, footprint,
+                            expansions, weight):
+    if footprint == "single":
+        static_blockers = world.single_static_blockers
+        dynamic_blockers = world.single_dynamic_blockers
+    elif footprint == "plus":
+        static_blockers = world.plus_static_blockers
+        dynamic_blockers = world.plus_dynamic_blockers
+    native_start = python_to_native_vec(start_tile)
+    native_goals = [python_to_native_vec(goal) for goal in goals]
+    native_central_tile = python_to_native_vec(central_tile)
+    center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+    actor_tiles = {center, *wings}
+    native_actor_tiles = [python_to_native_vec(tile) for tile in actor_tiles]
+    native_path_result = native.multigoal_a_star(static_blockers, dynamic_blockers, native_start, native_goals,
+                                   native_central_tile, native_actor_tiles, expansions, weight)
+    return tiles_to_positions(native_path_result)
 
 
 # Octile distance: orthogonal to diagonal is 1:sqrt(2) ~ 10:14

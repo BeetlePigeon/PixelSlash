@@ -6,6 +6,8 @@
 #include <array>
 #include <queue>
 #include <vector>
+#include <optional>
+#include <unordered_map>
 #include <limits>
 #include "vec2i.h"
 #include "occupancy_utils.h"
@@ -51,12 +53,29 @@ inline std::vector<Vec2i> reconstruct_path(const std::vector<Vec2i>& came_from,
     return path;
 }
 
+inline std::vector<Vec2i> reconstruct_path(const std::unordered_map<Vec2i, Vec2i, Vec2iHash>& came_from,
+    const Vec2i& start, const Vec2i& goal)
+{
+    std::vector<Vec2i> path;
+    Vec2i current = goal;
+
+    while (current != start)
+    {
+        path.push_back(current);
+        current = came_from.at(current);
+    }
+
+    path.push_back(start);
+    std::reverse(path.begin(), path.end());
+
+    return path;
+}
 // A node in the A* frontier.
 // f: Estimated total path cost from the start tile to this node tile.
 // g: Actual path cost from the start tile to this node tile.
 struct PathNode
 {
-    int f;
+    double f;
     int g;
     Vec2i tile;
 
@@ -81,6 +100,14 @@ struct PathNode
     }
 };
 
+// A valid potential goal and its precomputed heuristic values.
+struct GoalNode
+{
+    double bound_offset;
+    double penalty;
+    Vec2i tile;
+};
+
 // Octile distance using integer movement costs.
 inline int heuristic(const Vec2i& start, const Vec2i& goal)
 {
@@ -89,6 +116,70 @@ inline int heuristic(const Vec2i& start, const Vec2i& goal)
 
     return ORTH_COST * std::max(dx, dy)
         + (DIAG_COST - ORTH_COST) * std::min(dx, dy);
+}
+
+// Filters illegal goals and sorts them ascendingly by bound_offset.
+inline std::vector<GoalNode> prepare_goals(
+    const BlockerGrid& static_blockers,
+    const BlockerGrid& dynamic_blockers,
+    const std::vector<Vec2i>& goals,
+    const std::vector<Vec2i>& actor_tiles,
+    const Vec2i& central_tile,
+    double weight)
+{
+    std::vector<GoalNode> ordered_goals;
+
+    for (const auto& goal: goals)
+    {
+        bool own_blocker = std::find(actor_tiles.begin(), actor_tiles.end(), goal) != actor_tiles.end();
+
+        if (!legal_tile(static_blockers, dynamic_blockers, goal.x, goal.y, own_blocker))
+        {
+            continue;
+        }
+
+        int radius = heuristic(goal, central_tile);
+        double penalty = weight * radius;
+        double bound_offset = penalty - radius;
+
+        ordered_goals.push_back({bound_offset, penalty, goal});
+    }
+
+    std::sort(ordered_goals.begin(), ordered_goals.end(), [](const GoalNode& a, const GoalNode& b)
+    {
+        return a.bound_offset < b.bound_offset;
+    });
+
+    return ordered_goals;
+}
+
+// Returns the lowest estimated cost of reaching any valid goal,
+// including its engagement penalty.
+// Uses precomputed bound offsets to skip unnecessary evaluations.
+inline double weighted_h(
+    const Vec2i& node,
+    const Vec2i& central_tile,
+    const std::vector<GoalNode>& ordered_goals)
+{
+    int node_radius = heuristic(node, central_tile);
+    double best = std::numeric_limits<double>::infinity();
+
+    for (const auto& [bound_offset, penalty, goal] : ordered_goals)
+    {
+        if (node_radius + bound_offset >= best)
+        {
+            break;
+        }
+
+        double score = heuristic(node, goal) + penalty;
+
+        if (score < best)
+        {
+            best = score;
+        }
+    }
+
+    return best;
 }
 
 // Returns legal neighboring tiles and their movement costs.
@@ -156,9 +247,8 @@ inline std::vector<Vec2i> bounded_a_star(
     int search_width = maximum.x - minimum.x + 1;
     int search_height = maximum.y - minimum.y + 1;
 
-
     Vec2i best_partial = start;
-    std::pair<int, int> best_partial_score{heuristic(start, goal), 0}; // (f, g)
+    std::pair<int, int> best_partial_score{heuristic(start, goal), 0}; // (h, g)
 
     // Initialize search
     std::priority_queue<PathNode, std::vector<PathNode>, std::greater<PathNode>> frontier; // (f, g, node)
@@ -228,5 +318,110 @@ inline std::vector<Vec2i> bounded_a_star(
     }
 
     // Search failed.
+    return {};
+}
+
+inline std::vector<Vec2i> multigoal_a_star(
+    const BlockerGrid& static_blockers,
+    const BlockerGrid& dynamic_blockers,
+    const Vec2i& start,
+    const std::vector<Vec2i>& goals,
+    const Vec2i& central_tile,
+    const std::vector<Vec2i>& actor_tiles,
+    int max_expansions,
+    double weight)
+{
+    if (!static_blockers.in_map_bounds(start.x, start.y))
+    {
+        return {}; // Start node must be in map boundaries. If this line triggers, the actor is OOB.
+    }
+
+    auto ordered_goals = prepare_goals(static_blockers, dynamic_blockers,
+        goals, actor_tiles, central_tile, weight);
+
+    if (ordered_goals.empty())
+    {
+        return {};
+    }
+
+    std::unordered_map<Vec2i, double, Vec2iHash> penalties;
+
+    for (const auto& goal : ordered_goals)
+    {
+        penalties[goal.tile] = goal.penalty;
+    }
+
+    std::priority_queue<PathNode, std::vector<PathNode>, std::greater<PathNode>> frontier;
+
+    frontier.push({weighted_h(start, central_tile, ordered_goals), 0, start});
+
+    std::unordered_map<Vec2i, int, Vec2iHash> g_score;
+    std::unordered_map<Vec2i, Vec2i, Vec2iHash> came_from;
+
+    g_score[start] = 0;
+
+    int nodes_expanded = 0;
+
+    std::optional<Vec2i> best_goal;
+    double best_score = std::numeric_limits<double>::infinity();
+
+    // Search loop
+    while (!frontier.empty() && nodes_expanded < max_expansions)
+    {
+        auto [f, g, current] = frontier.top();
+        frontier.pop();
+
+        // Ignore outdated priority queue entries.
+        if (g != g_score.at(current))
+        {
+            continue;
+        }
+
+        // No remaining path can improve the best solution.
+        if (f >= best_score)
+        {
+            break;
+        }
+
+        nodes_expanded++;
+
+        auto it = penalties.find(current);
+
+        if (it != penalties.end())
+        {
+            double score = g + it->second;
+
+            if (score < best_score)
+            {
+                best_score = score;
+                best_goal = current;
+            }
+        }
+
+        // Expand neighbors
+        for (const auto& [neighbor, move_cost] : get_legal_neighbors(static_blockers,
+            dynamic_blockers, current, actor_tiles))
+        {
+            int new_cost = g + move_cost;
+
+            auto it = g_score.find(neighbor);
+
+            if (it == g_score.end() || new_cost < it->second)
+            {
+                g_score[neighbor] = new_cost;
+                came_from[neighbor] = current;
+
+                double f = new_cost + weighted_h(neighbor, central_tile, ordered_goals);
+
+                frontier.push({f, new_cost, neighbor});
+            }
+        }
+    }
+
+    if (best_goal.has_value())
+    {
+        return reconstruct_path(came_from, start, best_goal.value());
+    }
+
     return {};
 }

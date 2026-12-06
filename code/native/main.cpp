@@ -13,27 +13,43 @@ int main()
     BlockerGrid static_blockers(10, 10);
     BlockerGrid dynamic_blockers(10, 10);
 
-    Vec2i start{2, 2};
-    Vec2i goal{8, 2};
+    Vec2i central_tile{5, 5};
 
-    Vec2i minimum{0, 0};
-    Vec2i maximum{4, 4};
+    std::vector<Vec2i> goals{
+        {3, 3},
+        {3, 5},
+        {4, 5},
+        {5, 6}
+    };
 
-    std::vector<Vec2i> actor_tiles{start};
+    std::vector<Vec2i> actor_tiles{{4, 5}};
 
-    auto path = bounded_a_star(
+    // Block one potential goal.
+    static_blockers.update_count(5, 6, 1);
+
+    // Actor's own occupancy should not invalidate its goal.
+    dynamic_blockers.update_count(4, 5, 1);
+
+    auto ordered_goals = prepare_goals(
         static_blockers,
         dynamic_blockers,
-        start,
-        goal,
+        goals,
         actor_tiles,
-        minimum,
-        maximum
+        central_tile,
+        2.1
     );
 
-    for (const auto& tile : path)
+    Vec2i node{2, 5};
+
+    double h = weighted_h(node, central_tile, ordered_goals);
+
+    std::cout << h << '\n';
+
+    for (const auto& [bound_offset, penalty, tile] : ordered_goals)
     {
-        std::cout << tile.x << ", " << tile.y << '\n';
+        std::cout << tile.x << ", " << tile.y
+                  << " | " << penalty
+                  << " | " << bound_offset << '\n';
     }
 
     return 0;

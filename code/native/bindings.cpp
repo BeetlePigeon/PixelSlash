@@ -23,4 +23,5 @@ PYBIND11_MODULE(occupancy_native, m)
 
     m.def("legal_tile", &legal_tile);
     m.def("bounded_a_star", &bounded_a_star);
+    m.def("multigoal_a_star", &multigoal_a_star);
 }
