@@ -2,7 +2,38 @@ import heapq
 from constants import WORLD_UNITS
 from occupancy_utils import get_footprint_tiles, legal_tile
 from objects import Vec2i
+from support import python_to_native_vec, native_to_python_vecs
 from profiler import timed
+import os
+
+
+dll_directory = os.add_dll_directory(
+    r"C:\Program Files\JetBrains\CLion 2026.3.0.3\bin\mingw\bin"
+)
+
+import occupancy_native as native
+
+
+def native_bounded_a_star(world, actor, start,
+                          target_tile, footprint,
+                          bounds):
+    center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+    actor_tiles = {center, *wings}
+    native_actor_tiles = [python_to_native_vec(tile) for tile in actor_tiles]
+    if footprint == "single":
+        static_blockers = world.single_static_blockers
+        dynamic_blockers = world.single_dynamic_blockers
+    elif footprint == "plus":
+        static_blockers = world.plus_static_blockers
+        dynamic_blockers = world.plus_dynamic_blockers
+    min_bound, max_bound = python_to_native_vec(bounds[0]), python_to_native_vec(bounds[1])
+    native_start = python_to_native_vec(start)
+    native_target_tile = python_to_native_vec(target_tile)
+    native_path_result = native.bounded_a_star(static_blockers, dynamic_blockers, native_start, native_target_tile,
+                                   native_actor_tiles, min_bound, max_bound)
+    python_path_result = native_to_python_vecs(native_path_result)
+    path_tiles = tiles_to_positions(python_path_result)
+    return path_tiles
 
 
 # Octile distance: orthogonal to diagonal is 1:sqrt(2) ~ 10:14

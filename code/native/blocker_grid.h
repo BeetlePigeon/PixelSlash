@@ -30,7 +30,7 @@ public:
     }
 
     // Determines if tile (x, y) is within the map boundaries.
-    bool in_bounds(int x, int y) const
+    bool in_map_bounds(int x, int y) const
     {
         return x >= 0 && x < width && y >= 0 && y < height;
     }

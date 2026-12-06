@@ -7,7 +7,7 @@ inline bool legal_tile(const BlockerGrid& static_blockers,
     const BlockerGrid& dynamic_blockers,
     int x, int y, bool own_blocker)
 {
-    if (!static_blockers.in_bounds(x, y))
+    if (!static_blockers.in_map_bounds(x, y))
     {
         return false;
     }

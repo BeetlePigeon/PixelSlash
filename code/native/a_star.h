@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <utility>
 #include <array>
+#include <queue>
 #include <vector>
 #include <limits>
 #include "vec2i.h"
@@ -143,10 +144,13 @@ inline std::vector<Vec2i> bounded_a_star(
     const Vec2i& minimum,
     const Vec2i& maximum)
 {
-    if (!static_blockers.in_bounds(start.x, start.y))
+    if (!static_blockers.in_map_bounds(start.x, start.y))
     {
         return {}; // Start node must be in map boundaries. If this line triggers, the actor is OOB.
     }
+
+    // Used for search throttling
+    int nodes_expanded = 0;
 
     // Used for array indexing
     int search_width = maximum.x - minimum.x + 1;
@@ -166,4 +170,63 @@ inline std::vector<Vec2i> bounded_a_star(
     g_score[get_search_index(start, minimum, search_width)] = 0; // Only starting node has known cost so far.
 
     // Search loop
+    while (!frontier.empty())
+    {
+        auto [f, g, current] = frontier.top();
+        frontier.pop();
+
+        int current_index = get_search_index(current, minimum, search_width);
+
+        // Ignore outdated priority queue entries.
+        if (g != g_score[current_index])
+        {
+            continue;
+        }
+
+        nodes_expanded += 1;
+
+        std::pair<int, int> score{heuristic(current, goal), g};
+
+        if (score < best_partial_score)
+        {
+            best_partial = current;
+            best_partial_score = score;
+        }
+
+        // Successful pathfind.
+        if (current == goal)
+        {
+            return reconstruct_path(came_from, start, goal, minimum, search_width);
+        }
+
+        // Expand neighbors.
+        for (const auto& [neighbor, move_cost] : get_legal_neighbors(
+            static_blockers, dynamic_blockers, current, actor_tiles))
+        {
+            if (neighbor.x < minimum.x || neighbor.x > maximum.x ||
+                neighbor.y < minimum.y || neighbor.y > maximum.y)
+            {
+                continue;
+            }
+
+            int new_cost = g + move_cost;
+            int neighbor_index = get_search_index(neighbor, minimum, search_width);
+            if (new_cost < g_score[neighbor_index])
+            {
+                g_score[neighbor_index] = new_cost;
+                came_from[neighbor_index] = current;
+                int f = new_cost + heuristic(neighbor, goal);
+                frontier.push({f, new_cost, neighbor});
+            }
+        }
+    }
+
+    // Gives the path that provides best progress towards goal tile since search failed.
+    if (best_partial != start)
+    {
+        return reconstruct_path(came_from, start, best_partial, minimum, search_width);
+    }
+
+    // Search failed.
+    return {};
 }

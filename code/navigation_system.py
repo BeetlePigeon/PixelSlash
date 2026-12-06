@@ -2,7 +2,7 @@ from objects import Vec2i
 from support import norm, tile_from_cpos, tile_center, chebyshev_distance
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range
 import math
-from a_star import bounded_a_star, multigoal_a_star
+from a_star import native_bounded_a_star, bounded_a_star, multigoal_a_star
 from profiler import timed
 import random
 
@@ -197,7 +197,8 @@ def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
         Vec2i(start_tile.x - player_strategic_avoidance_radius, start_tile.y - player_strategic_avoidance_radius),
         Vec2i(start_tile.x + player_strategic_avoidance_radius, start_tile.y + player_strategic_avoidance_radius),
     )
-    waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
+#    waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
+    waypoints = native_bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
     if waypoints:
         # Avoidance waypoints don't connect to the goal tile so manually add it.
         waypoints.append(world.navigation[actor].goal_tile_center)

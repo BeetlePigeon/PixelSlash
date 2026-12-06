@@ -146,7 +146,7 @@ class World:
         self.plus_static_blockers.update_count(tile.x, tile.y, 1)
         for wing_offset in footprints["plus"]["wings"]:
             plus_tile = tile + wing_offset
-            if self.plus_static_blockers.in_bounds(plus_tile.x, plus_tile.y):
+            if self.plus_static_blockers.in_map_bounds(plus_tile.x, plus_tile.y):
                 self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, 1)
 
 
