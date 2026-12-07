@@ -2,16 +2,20 @@ from objects import Vec2i
 from constants import WORLD_UNITS
 import math
 from native_wrapper import native_Vec2i
+from profiling.profiler import timed
 
 
+@timed
 def python_to_native_vec(v: Vec2i) -> native_Vec2i:
     return native_Vec2i(v.x, v.y)
 
 
+@timed
 def norm(vector: Vec2i) -> int:
     return round(math.sqrt(vector.x**2 + vector.y**2))
 
 
+@timed
 def tile_center(tile: Vec2i) -> Vec2i:
     return Vec2i(
         tile.x * WORLD_UNITS + WORLD_UNITS // 2,
@@ -19,6 +23,7 @@ def tile_center(tile: Vec2i) -> Vec2i:
     )
 
 
+@timed
 def tile_from_cpos(cpos: Vec2i) -> Vec2i:
     return Vec2i(
         cpos.x // WORLD_UNITS,
@@ -26,6 +31,7 @@ def tile_from_cpos(cpos: Vec2i) -> Vec2i:
     )
 
 
+@timed
 def scale_vec_to_mag(vector: Vec2i, target_mag: int) -> Vec2i:
     length = norm(vector)
 
@@ -40,17 +46,12 @@ def scale_vec_to_mag(vector: Vec2i, target_mag: int) -> Vec2i:
     )
 
 
+@timed
 def chebyshev_distance(vec1: Vec2i, vec2: Vec2i) -> int:
     return max(abs(vec1.x - vec2.x), abs(vec1.y - vec2.y))
 
 
-def position_is_on_edge(pos: Vec2i) -> bool:
-    """Determines whether a world position lies exactly on the edge of two or more tiles."""
-    if (pos.x % WORLD_UNITS) == 0 or (pos.y % WORLD_UNITS) == 0:
-        return True
-    return False
-
-
+@timed
 def get_tiles_traversed(a: Vec2i, b: Vec2i) -> list[Vec2i]:
     """
     Returns a list of tiles in tile coordinates intersected by the line from position a to b

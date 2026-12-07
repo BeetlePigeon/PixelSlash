@@ -115,12 +115,12 @@ def write_profiler_results(file, scenario_name=None, rank_by="Game.update_state"
         )
 
     file.write(f"\n{'=' * 80}\n")
-    file.write("PER-TICK TIMINGS\n")
+    file.write("LONGEST PER-TICK TIMINGS\n")
     file.write(f"{'=' * 80}\n\n")
 
     for tick, total in get_worst_ticks(rank_by, limit):
         tick_timings = timings[tick]
-        file.write(f"Tick {tick}:\n")
+        file.write(f"Tick {tick}: ({total / 1_000_000:5.3f}ms)\n")
         for name, samples in tick_timings.items():
             file.write(
                 f"    {name + ':':<40} "

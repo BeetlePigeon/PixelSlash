@@ -92,6 +92,7 @@ def navigation_system(world):
                     nav.goal_center_reached = False
 
 
+@timed
 def generate_goal_tile_center(world, actor) -> Vec2i | None:
     """
     Returns the goal tile center for the actor's goal: the center of the tile closest to the actor that is also
@@ -116,6 +117,7 @@ def generate_goal_tile_center(world, actor) -> Vec2i | None:
     return goal_tile_center
 
 
+@timed
 def generate_block_reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
     """
     Builds a list of waypoints using A*. A* may fail and in that case an empty list is returned.
@@ -160,6 +162,7 @@ def generate_block_reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
         return "pending"
 
 
+@timed
 def generate_player_reroute_waypoints(world, actor, current_tile, footprint):
     """
     Builds a list of waypoints using A*. A* may fail and in that case an empty list is returned.
@@ -187,6 +190,7 @@ def generate_player_reroute_waypoints(world, actor, current_tile, footprint):
             return []
 
 
+@timed
 def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """
     Uses multiple goal A* (unbounded) to find a path to a viable engagement position.
@@ -201,6 +205,7 @@ def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, 
     return waypoints
 
 
+@timed
 def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
     target_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
     bounds = (
@@ -214,6 +219,7 @@ def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
     return waypoints
 
 
+@timed
 def generate_npc_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """Uses multiple goal A* (unbounded) to find a path to a viable engagement position."""
     potential_goals = all_tiles_in_completion_range(world, actor)
@@ -224,6 +230,7 @@ def generate_npc_engagement_waypoints(world, actor, start_tile, target_tile, foo
     return waypoints
 
 
+@timed
 def generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
     """
     Uses single goal A* in a bounded region around the actor to find a path to the tile in that bounded
@@ -243,6 +250,7 @@ def generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
     return waypoints
 
 
+@timed
 def route_is_stale(world, actor) -> bool:
     """
     Determines if the actor's navigation route is stale.
@@ -263,6 +271,7 @@ def route_is_stale(world, actor) -> bool:
     return cached_goal_distance_to_target_tile > stale_tile_range or cached_goal_distance_to_target_tile > completion_range
 
 
+@timed
 def get_closest_in_range_tile(world, actor, target, tile_range) -> Vec2i | None:
     """
     Finds the closest tile to the target that is in completion range of the goal.

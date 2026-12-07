@@ -1,5 +1,6 @@
 from support import Vec2i, tile_from_cpos
 from native_wrapper import native_legal_tile
+from profiling.profiler import timed
 
 
 footprints = {
@@ -17,6 +18,8 @@ footprints = {
     }
 }
 
+
+@timed
 def get_footprint_tiles(pos: Vec2i, footprint: str) -> tuple[Vec2i, list[Vec2i]]:
     """
     Returns the center tile and list of wing tiles of the actor's footprint at position 'pos'.
@@ -35,6 +38,7 @@ def get_footprint_tiles(pos: Vec2i, footprint: str) -> tuple[Vec2i, list[Vec2i]]
     return center, wings
 
 
+@timed
 def legal_tile(world, tile, actor_tiles, footprint):
     """
     Determines whether the actor footprint can legally occupy 'tile' (position in tile coordinates.)
@@ -63,6 +67,7 @@ def remove_dynamic_occupancy(world, tile: Vec2i, footprint: str) -> None:
     update_dynamic_occupancy(world, tile, footprint, -1)
 
 
+@timed
 def update_dynamic_occupancy(world, tile: Vec2i, footprint: str, delta: int) -> None:
     """
     Updates the dynamic occupancy grids based on the given footprint being placed at 'tile'.

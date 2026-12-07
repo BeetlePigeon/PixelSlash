@@ -1,7 +1,9 @@
 from objects import Vec2i
 from coordinates import world_to_screen
+from profiling.profiler import timed
 
 
+@timed
 def interpolate_cpos(prev, curr, alpha):
     """
     Calculate an entity's interpolated world position for rendering.
@@ -24,6 +26,7 @@ def interpolate_cpos(prev, curr, alpha):
     )
 
 
+@timed
 def sprite_system(world, surface, render_alpha):
     """
     Render all world sprites in back-to-front order.

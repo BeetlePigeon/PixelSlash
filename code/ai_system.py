@@ -1,6 +1,8 @@
 from goal_resolution_system import set_goal
+from profiling.profiler import timed
 
 
+@timed
 def ai_system(world):
     for eid, ai in world.ai.items():
         if world.tick - ai["last_think"] < ai["think_cooldown"]:

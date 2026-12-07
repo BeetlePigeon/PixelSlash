@@ -12,6 +12,7 @@ from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from debug import Debug
 from profiling import profiler
+from profiling.profiler import timed
 
 
 class State:
@@ -138,6 +139,7 @@ class StateGameplay(State):
         self.ui.player_text_panel_open = False
 
 
+    @timed
     def get_hovered_target(self, mouse_pos):
         """
         Returns the first entity who has a clickbox under the mouse cursor or None if there aren't any.
@@ -153,6 +155,7 @@ class StateGameplay(State):
         return None
 
 
+    @timed
     def update(self, input_state):
         # Initial setup: advance the simulation and snapshot entity positions for interpolated position sprite rendering.
         self.game.world.tick += 1
@@ -173,6 +176,7 @@ class StateGameplay(State):
         goal_resolution_system(self.game.world)
 
 
+    @timed
     def draw(self, surface, render_alpha):
         """Center the camera on the player's rendered position, then draw tile layer, actor layer, and finally UI layer."""
         # Get the player's position at the moment being rendered.
