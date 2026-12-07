@@ -11,6 +11,7 @@ import pygame
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from debug import Debug
+import profiler
 
 
 class State:
@@ -41,6 +42,7 @@ class StateGameplay(State):
         super().__init__(game)
         self.ui = GameplayUI(game)
         self.debug = Debug(game)
+        profiler.game_state_object = self
 
 
     def build_player_intents(self, input_state):

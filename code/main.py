@@ -9,7 +9,7 @@ from entity_manager import EntityManager
 from asset_manager import AssetManager
 from gamestate import StateGameplay
 from world import World
-from profiler import timed, print_timings
+from profiler import timed, write_profiler_results
 from area_maps import area_maps
 
 
@@ -170,5 +170,6 @@ if __name__ == '__main__':
     game.world.load_area(area_maps["obstacle_map"])
     game.run()
     pygame.quit()
-    print_timings()
+    with open("profiler_results.txt", "w", encoding="utf-8") as file:
+        write_profiler_results(file)
     sys.exit()
