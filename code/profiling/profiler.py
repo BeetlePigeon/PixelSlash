@@ -9,6 +9,10 @@ game_state_object = None
 RESULTS_PATH = Path(__file__).resolve().parent / "profiler_results.txt"
 
 
+def clear_timings():
+    timings.clear()
+
+
 def timed(func):
     def wrapper(*args, **kwargs):
         if game_state_object is None:
@@ -60,11 +64,19 @@ def get_aggregate_metrics(aggregates):
     return metrics
 
 
-def clear_timings():
-    timings.clear()
+def get_worst_ticks(name, limit=10):
+    results = []
+
+    for tick, tick_timings in timings.items():
+        if name in tick_timings:
+            total = sum(tick_timings[name])
+            results.append((tick, total))
+
+    results.sort(key=lambda result: result[1], reverse=True)    # Sort by execution times in descending order
+    return results[:limit]
 
 
-def write_profiler_results(file, scenario_name=None):
+def write_profiler_results(file, scenario_name=None, rank_by="Game.update_state", limit=10):
     aggregates = aggregate_timings()
     metrics = get_aggregate_metrics(aggregates)
 
@@ -75,38 +87,39 @@ def write_profiler_results(file, scenario_name=None):
         file.write(f"Results captured from improvised gameplay session\n")
     file.write(f"Total ticks recorded: {len(timings)}\n")
     file.write(f"{'=' * 80}\n\n")
-    file.write("AGGREGATE TIMINGS\n\n")
+    file.write("AGGREGATE TIMINGS (ms)\n\n")
 
     file.write(
         f"{'Function':<40}"
         f"{'Calls':>8}"
-        f"{'Total':>10}"
-        f"{'Avg':>9}"
         f"{'Max':>9}"
-        f"{'90p':>9}"
-        f"{'95p':>9}"
+        f"{'99.9p':>9}"
         f"{'99p':>9}"
-        f"{'99.9p':>9}\n"
+        f"{'95p':>9}"
+        f"{'90p':>9}"
+        f"{'Avg':>9}"
+        f"{'Total':>10}\n"
     )
 
     for name, stats in metrics.items():
         file.write(
             f"{name:<40}"
             f"{stats['n_calls']:8d}"
-            f"{stats['total'] / 1_000_000:10.3f}"
-            f"{stats['avg'] / 1_000_000:9.3f}"
             f"{stats['max'] / 1_000_000:9.3f}"
-            f"{stats['90p'] / 1_000_000:9.3f}"
-            f"{stats['95p'] / 1_000_000:9.3f}"
+            f"{stats['99.9p'] / 1_000_000:9.3f}"
             f"{stats['99p'] / 1_000_000:9.3f}"
-            f"{stats['99.9p'] / 1_000_000:9.3f}\n"
+            f"{stats['95p'] / 1_000_000:9.3f}"
+            f"{stats['90p'] / 1_000_000:9.3f}"
+            f"{stats['avg'] / 1_000_000:9.3f}"
+            f"{stats['total'] / 1_000_000:10.3f}\n"
         )
 
     file.write(f"\n{'=' * 80}\n")
     file.write("PER-TICK TIMINGS\n")
     file.write(f"{'=' * 80}\n\n")
 
-    for tick, tick_timings in sorted(timings.items()):
+    for tick, total in get_worst_ticks(rank_by, limit):
+        tick_timings = timings[tick]
         file.write(f"Tick {tick}:\n")
         for name, samples in tick_timings.items():
             file.write(

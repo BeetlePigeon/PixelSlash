@@ -42,7 +42,8 @@ class StateGameplay(State):
         super().__init__(game)
         self.ui = GameplayUI(game)
         self.debug = Debug(game)
-        profiler.game_state_object = self
+
+        profiler.game_state_object = self   # For profiling performance, don't remove this
 
 
     def build_player_intents(self, input_state):
