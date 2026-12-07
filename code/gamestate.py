@@ -11,7 +11,7 @@ import pygame
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from debug import Debug
-import profiler
+from profiling import profiler
 
 
 class State:

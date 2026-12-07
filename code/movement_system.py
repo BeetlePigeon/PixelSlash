@@ -1,8 +1,8 @@
-from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, position_is_on_edge, get_tiles_traversed
+from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_tiles_traversed
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
-from profiler import timed
+from profiling.profiler import timed
 
 
 @timed

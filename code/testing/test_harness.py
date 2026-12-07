@@ -5,7 +5,7 @@ import pygame
 import sys
 import random
 from test_scenarios import scenarios
-from profiler import write_profiler_results
+from profiling.profiler import RESULTS_PATH, write_profiler_results
 from area_maps import area_maps
 
 
@@ -123,7 +123,7 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
 
 
 if __name__ == '__main__':
-    with open("profiler_results.txt", "w", encoding="utf-8") as file:
+    with open(RESULTS_PATH, "w", encoding="utf-8") as file:
         run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=3, visualize=True, simulated_fps=300)
         write_profiler_results(file, "open_chase")
     pygame.quit()

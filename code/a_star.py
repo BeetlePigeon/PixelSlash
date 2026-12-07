@@ -2,7 +2,7 @@ from constants import WORLD_UNITS
 from occupancy_utils import get_footprint_tiles
 from objects import Vec2i
 from support import python_to_native_vec
-from profiler import timed
+from profiling.profiler import timed
 from native_wrapper import native_bounded_a_star, native_multigoal_a_star
 
 

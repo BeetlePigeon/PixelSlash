@@ -1,10 +1,12 @@
 import time
 import math
 from statistics import mean
+from pathlib import Path
 
 
 timings = {}
 game_state_object = None
+RESULTS_PATH = Path(__file__).resolve().parent / "profiler_results.txt"
 
 
 def timed(func):
@@ -70,22 +72,34 @@ def write_profiler_results(file, scenario_name=None):
     if scenario_name:
         file.write(f"SCENARIO: {scenario_name}\n")
     else:
-        file.write(f"Results captured from improvised gameplay session.")
+        file.write(f"Results captured from improvised gameplay session\n")
     file.write(f"Total ticks recorded: {len(timings)}\n")
     file.write(f"{'=' * 80}\n\n")
     file.write("AGGREGATE TIMINGS\n\n")
 
+    file.write(
+        f"{'Function':<40}"
+        f"{'Calls':>8}"
+        f"{'Total':>10}"
+        f"{'Avg':>9}"
+        f"{'Max':>9}"
+        f"{'90p':>9}"
+        f"{'95p':>9}"
+        f"{'99p':>9}"
+        f"{'99.9p':>9}\n"
+    )
+
     for name, stats in metrics.items():
         file.write(
-            f"{name}: "
-            f"calls={stats['n_calls']} "
-            f"total={stats['total'] / 1_000_000:.3f} ms, "
-            f"avg={stats['avg'] / 1_000_000:.3f} ms, "
-            f"max={stats['max'] / 1_000_000:.3f} ms, "
-            f"90p={stats['90p'] / 1_000_000:.3f} ms, "
-            f"95p={stats['95p'] / 1_000_000:.3f} ms, "
-            f"99p={stats['99p'] / 1_000_000:.3f} ms, "
-            f"99.9p={stats['99.9p'] / 1_000_000:.3f} ms\n"
+            f"{name:<40}"
+            f"{stats['n_calls']:8d}"
+            f"{stats['total'] / 1_000_000:10.3f}"
+            f"{stats['avg'] / 1_000_000:9.3f}"
+            f"{stats['max'] / 1_000_000:9.3f}"
+            f"{stats['90p'] / 1_000_000:9.3f}"
+            f"{stats['95p'] / 1_000_000:9.3f}"
+            f"{stats['99p'] / 1_000_000:9.3f}"
+            f"{stats['99.9p'] / 1_000_000:9.3f}\n"
         )
 
     file.write(f"\n{'=' * 80}\n")
@@ -96,11 +110,11 @@ def write_profiler_results(file, scenario_name=None):
         file.write(f"Tick {tick}:\n")
         for name, samples in tick_timings.items():
             file.write(
-                f"    {name}: "
-                f"calls={len(samples)}, "
-                f"total={sum(samples) / 1_000_000:.3f} ms, "
-                f"avg={mean(samples) / 1_000_000:.3f} ms, "
-                f"max={max(samples) / 1_000_000:.3f} ms\n"
+                f"    {name + ':':<40} "
+                f"calls={len(samples):<7d} "
+                f"total={sum(samples) / 1_000_000:5.3f}ms "
+                f"avg={mean(samples) / 1_000_000:5.3f}ms "
+                f"max={max(samples) / 1_000_000:5.3f}ms\n"
             )
         file.write('\n')
 
