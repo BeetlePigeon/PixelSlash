@@ -1,9 +1,7 @@
 from constants import WORLD_UNITS, TILE_PIXELS
 from objects import Vec2i
-from profiling.profiler import timed
 
 
-@timed
 def world_to_screen(world_pos: Vec2i, camera_pos: Vec2i, viewport_size: Vec2i) -> Vec2i:
     """Convert world coordinates to internal screen pixels.
 
@@ -33,7 +31,6 @@ def world_to_screen(world_pos: Vec2i, camera_pos: Vec2i, viewport_size: Vec2i) -
     return iso + viewport_size // 2
 
 
-@timed
 def screen_to_world(screen_pos: Vec2i, camera_pos: Vec2i, viewport_size: Vec2i) -> Vec2i:
     """Convert internal screen pixels into a world position.
 

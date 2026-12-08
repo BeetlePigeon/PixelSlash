@@ -6,13 +6,11 @@ from profiling.profiler import timed
 from native_wrapper import native_bounded_a_star, native_multigoal_a_star
 
 
-@timed
 def tiles_to_positions(path):
     """Turns the list of tiles into a list of tile centers."""
     return [Vec2i(WORLD_UNITS // 2 + tile.x * WORLD_UNITS, WORLD_UNITS//2 + tile.y * WORLD_UNITS) for tile in path]
 
 
-@timed
 def bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds):
     """
     Uses the native bounded A* to look for a path to the best tile towards the goal within the bounds.
@@ -36,7 +34,6 @@ def bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds):
     return tiles_to_positions(native_path_result)
 
 
-@timed
 def multigoal_a_star(world, actor, start_tile, goals, central_tile, footprint, expansions, weight):
     """
     Uses the native multigoal A* to look for a path to the best goal tile based on the weighted heuristic.

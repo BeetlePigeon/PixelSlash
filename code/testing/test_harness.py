@@ -48,6 +48,7 @@ class Harness:
         # Benchmarking
         self.tick_timings = []
 
+
     def run(self, simulated_fps=60, num_ticks=99999, visualize=True):
         for _ in range(num_ticks):
             if visualize:
@@ -139,7 +140,7 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
         harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
-        output_benchmark_results(harness.tick_timings)
+#    output_benchmark_results(harness.tick_timings)
 #    tracer.stop()
 #    tracer.save("trace.json")
 
@@ -190,13 +191,13 @@ def output_benchmark_results(tick_timings):
             f"{stats['50p'] / 1_000_000:9.3f}"
             f"{stats['avg'] / 1_000_000:9.3f}"
             f"{stats['total'] / 1_000_000:10.3f}"
-            f"{stats['over_4ms']:<7d}\n"
+            f"{100 * stats['over_4ms'] / len(tick_timings):10.3f}\n"
         )
 
 
 if __name__ == '__main__':
-    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=False, simulated_fps=3000)
-#    with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
-#        write_profiler_results(file, "open_chase", "Game.update_state", 2000)
+    run_scenario(scenarios["open_chase"], num_trials=10, num_ticks=1850, visualize=False, simulated_fps=3000)
+    with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
+        write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()
     sys.exit()

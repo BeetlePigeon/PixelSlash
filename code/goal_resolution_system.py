@@ -1,8 +1,7 @@
 from support import tile_center, tile_from_cpos
 from goal_utils import in_range_of_goal, clear_goal
-from profiling.profiler import timed
 
-@timed
+
 def set_goal(world, actor, target, mode, skill=None):
     """
     Sets the goal of the actor.
@@ -36,7 +35,7 @@ def set_goal(world, actor, target, mode, skill=None):
     world.goal[actor] = goal
     world.navigation[actor].reset(world)
 
-@timed
+
 def goal_resolution_system(world):
     """
     Attempts goal action for actors in who have reached their goal position and are in completion range of their goal
@@ -59,7 +58,7 @@ def goal_resolution_system(world):
         if navigation_failed:
             clear_goal(world, actor)
 
-@timed
+
 def attempt_goal(world, actor):
     """
     Attempts to perform the goal action.

@@ -1,10 +1,8 @@
 from objects import Vec2i
 from support import tile_from_cpos, chebyshev_distance
 from skills import skill_data
-from profiling.profiler import timed
 
 
-@timed
 def in_range_of_goal(world, actor):
     """
     Determines whether the actor is in range of its goal.
@@ -27,7 +25,6 @@ def in_range_of_goal(world, actor):
             return False
 
 
-@timed
 def clear_goal(world, actor):
     """Removes the actor's goal, resets their navigator, and disables their walk_controller."""
     del world.goal[actor]
@@ -35,7 +32,6 @@ def clear_goal(world, actor):
     world.walk_controller[actor].enabled = False
 
 
-@timed
 def get_goal_completion_range(world, actor) -> int:
     """
     Returns the maximum tile distance the actor can be from the target to initiate the goal action.
@@ -59,7 +55,6 @@ def get_goal_completion_range(world, actor) -> int:
     return completion_range
 
 
-@timed
 def all_tiles_in_completion_range(world, actor) -> list[Vec2i]:
     goal = world.goal[actor]
     mode = goal["mode"]

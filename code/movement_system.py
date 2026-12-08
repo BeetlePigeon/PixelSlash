@@ -5,7 +5,6 @@ from constants import WORLD_UNITS
 from profiling.profiler import timed
 
 
-@timed
 def movement_system(world):
     """
     Sequentially processes and applies movements by controller type for entities with enabled controllers.
@@ -15,7 +14,6 @@ def movement_system(world):
     center_non_moving_entities(world)
 
 
-@timed
 def process_walk_controllers(world):
     """
     Gets the immediate destination ('waypoints[0]' or 'nav.goal_tile_center') for each actor with an
@@ -71,7 +69,6 @@ def process_walk_controllers(world):
                 break
 
 
-@timed
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
     """
     Takes the intended displacement and lengthens it slightly if it lies on a tile edge, so that the resulting
@@ -103,14 +100,12 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
     return Vec2i(x, y)
 
 
-@timed
 def mark_walk_controller_blocked(world, actor):
     """Updates the Navigator block state and centers the blocked actor so that stationary actors are grid aligned."""
     world.navigation[actor].blocked = True
     center_entity(world, actor)
 
 
-@timed
 def center_non_moving_entities(world):
     """
     TODO This function may be completely redundant since blocked entities are centered when they are marked - test this.
@@ -126,7 +121,6 @@ def center_non_moving_entities(world):
             center_entity(world, actor)
 
 
-@timed
 def center_entity(world, actor):
     """Centers the actor at the tile its world units lie in."""
     world.transform[actor].cpos = tile_center(tile_from_cpos(world.transform[actor].cpos))

@@ -14,7 +14,6 @@ def clear_timings():
 
 
 def timed(func):
-    return func     # Temporary early exit for benchmarking so profiler overhead doesn't mess up readings.
     def wrapper(*args, **kwargs):
         if game_state_object is None:
             return func(*args, **kwargs)
