@@ -1,5 +1,6 @@
 from support import tile_center, tile_from_cpos
 from goal_utils import in_range_of_goal, clear_goal
+from profiling.profiler import timed
 
 
 def set_goal(world, actor, target, mode, skill=None):

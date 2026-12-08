@@ -11,6 +11,8 @@ import time
 import math
 from statistics import mean
 from pathlib import Path
+import cProfile
+import pstats
 from viztracer import VizTracer
 import gc
 
@@ -196,7 +198,9 @@ def output_benchmark_results(tick_timings):
 
 
 if __name__ == '__main__':
-    run_scenario(scenarios["open_chase"], num_trials=10, num_ticks=1850, visualize=False, simulated_fps=3000)
+
+    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=False, simulated_fps=3000)
+
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
         write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()

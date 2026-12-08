@@ -180,7 +180,7 @@ class World:
         self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=80)
+        self.walk_controller[eid] = WalkController(speed=160)
         self.skills[eid] = {
             0: "attack",
         }
@@ -230,10 +230,10 @@ class World:
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
-            "think_cooldown": 10,
+            "think_cooldown": 5,
         }
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=40)
+        self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
             0: "attack",
         }
