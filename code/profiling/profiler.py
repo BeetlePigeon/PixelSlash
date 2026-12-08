@@ -6,7 +6,7 @@ from pathlib import Path
 
 timings = {}
 game_state_object = None
-RESULTS_PATH = Path(__file__).resolve().parent / "profiler_results.txt"
+PROFILER_RESULTS_PATH = Path(__file__).resolve().parent / "profiler_results.txt"
 
 
 def clear_timings():
@@ -14,6 +14,7 @@ def clear_timings():
 
 
 def timed(func):
+    return func     # Temporary early exit for benchmarking so profiler overhead doesn't mess up readings.
     def wrapper(*args, **kwargs):
         if game_state_object is None:
             return func(*args, **kwargs)
@@ -101,7 +102,7 @@ def write_profiler_results(file, scenario_name=None, rank_by="Game.update_state"
         f"{'Total':>10}\n"
     )
 
-    for name, stats in metrics.items():
+    for name, stats in sorted(metrics.items(), key=lambda item: item[1]["max"], reverse=True):
         file.write(
             f"{name:<40}"
             f"{stats['n_calls']:8d}"

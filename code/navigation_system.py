@@ -1,7 +1,6 @@
 from objects import Vec2i
-from support import norm, tile_from_cpos, tile_center, chebyshev_distance
+from support import tile_from_cpos, tile_center, chebyshev_distance
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range
-import math
 from a_star import bounded_a_star, multigoal_a_star
 from profiling.profiler import timed
 
@@ -33,7 +32,6 @@ npc_engagement_weight = 2.1 # Balancing knob used for multi-goal A* heuristic: h
 
 npc_strategic_avoidance_radius = 3 # Radius = 3 -> pathfind returns path to closest tile to target checking only
 # the 7 x 7 box centered on the actor.
-
 
 @timed
 def navigation_system(world):
@@ -91,7 +89,6 @@ def navigation_system(world):
                     nav.goal_tile_center = new_goal_tile_center
                     nav.goal_center_reached = False
 
-
 @timed
 def generate_goal_tile_center(world, actor) -> Vec2i | None:
     """
@@ -115,7 +112,6 @@ def generate_goal_tile_center(world, actor) -> Vec2i | None:
             goal_tile_center = tile_center(goal_tile)
 
     return goal_tile_center
-
 
 @timed
 def generate_block_reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
@@ -161,7 +157,6 @@ def generate_block_reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
         # Actor is in search queue and waiting for path.
         return "pending"
 
-
 @timed
 def generate_player_reroute_waypoints(world, actor, current_tile, footprint):
     """
@@ -189,7 +184,6 @@ def generate_player_reroute_waypoints(world, actor, current_tile, footprint):
             # Too far from the target.
             return []
 
-
 @timed
 def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """
@@ -204,7 +198,6 @@ def generate_player_engagement_waypoints(world, actor, start_tile, target_tile, 
     )
     return waypoints
 
-
 @timed
 def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
     target_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
@@ -218,7 +211,6 @@ def generate_player_avoidance_waypoints(world, actor, start_tile, footprint):
         waypoints.append(world.navigation[actor].goal_tile_center)
     return waypoints
 
-
 @timed
 def generate_npc_engagement_waypoints(world, actor, start_tile, target_tile, footprint):
     """Uses multiple goal A* (unbounded) to find a path to a viable engagement position."""
@@ -228,7 +220,6 @@ def generate_npc_engagement_waypoints(world, actor, start_tile, target_tile, foo
         npc_engagement_max_expansions, npc_engagement_weight
     )
     return waypoints
-
 
 @timed
 def generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
@@ -248,7 +239,6 @@ def generate_npc_avoidance_waypoints(world, actor, start_tile, footprint):
     )
     waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
     return waypoints
-
 
 @timed
 def route_is_stale(world, actor) -> bool:
@@ -270,9 +260,8 @@ def route_is_stale(world, actor) -> bool:
     cached_goal_distance_to_target_tile = chebyshev_distance(stored_goal_tile, actual_target_tile)
     return cached_goal_distance_to_target_tile > stale_tile_range or cached_goal_distance_to_target_tile > completion_range
 
-
 @timed
-def get_closest_in_range_tile(world, actor, target, tile_range) -> Vec2i | None:
+def get_closest_in_range_tile(world, actor, target, tile_range):
     """
     Finds the closest tile to the target that is in completion range of the goal.
 
@@ -282,29 +271,17 @@ def get_closest_in_range_tile(world, actor, target, tile_range) -> Vec2i | None:
     actor_tile = tile_from_cpos(world.transform[actor].cpos)
     target_tile = tile_from_cpos(world.transform[target].cpos)
 
-    closest = None
-    best_tile_dist = math.inf
-    best_world_dist = math.inf
-    for y in range(-tile_range, tile_range + 1):
-        for x in range(-tile_range, tile_range + 1):
-            tile = Vec2i(target_tile.x + x, target_tile.y + y)
-            if tile.x < 0 or tile.y < 0:
-                continue    # Don't need to check out of bound tiles.
-            diff = abs(tile - actor_tile)
-            tile_dist = max(diff.x, diff.y)
-            world_dist = norm(tile_center(tile) - world.transform[actor].cpos)
-            if not closest:
-                closest = tile
-                best_tile_dist = tile_dist
-                best_world_dist = world_dist
-            if tile_dist < best_tile_dist:
-                closest = tile
-                best_tile_dist = tile_dist
-                best_world_dist = world_dist
-            elif tile_dist == best_tile_dist and world_dist < best_world_dist:
-                # If two tiles are equal tile distance pick the one with the closer center.
-                closest = tile
-                best_tile_dist = tile_dist
-                best_world_dist = world_dist
+    if actor_tile.y > target_tile.y + tile_range:
+        y = target_tile.y + tile_range
+    elif actor_tile.y < target_tile.y - tile_range:
+        y = target_tile.y - tile_range
+    else:
+        y = actor_tile.y
 
-    return closest
+    if actor_tile.x > target_tile.x + tile_range:
+        x = target_tile.x + tile_range
+    elif actor_tile.x < target_tile.x - tile_range:
+        x = target_tile.x - tile_range
+    else:
+        x = actor_tile.x
+    return Vec2i(x, y)

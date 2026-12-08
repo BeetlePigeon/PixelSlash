@@ -4,7 +4,6 @@ try:
     import numpy as np
 except ImportError:
     np = None
-from support import Vec2i
 from constants import INTERNAL_HEIGHT, INTERNAL_WIDTH, INTERNAL_RES, WINDOW_TITLEBAR_SAFE_Y
 
 

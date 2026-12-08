@@ -1,6 +1,5 @@
 import pygame
 from pathlib import Path
-from profiling.profiler import timed
 
 
 class GameplayUI:
@@ -14,7 +13,6 @@ class GameplayUI:
         self.player_message_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 26)
 
 
-    @timed
     def draw_player_text_panel(self):
         if self.player_text_panel_open:
             text_box_pos = (320, 440)

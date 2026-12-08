@@ -95,7 +95,6 @@ class World:
         self.plus_static_blockers = None
 
 
-    @timed
     def load_area(self, area_map):
         # Loads map tiles and builds their collision
         self.load_map_tiles(area_map["map_tiles"])
@@ -110,7 +109,6 @@ class World:
         self.debug_area_setup()
 
 
-    @timed
     def load_map_tiles(self, area_map):
         self.map_tile_data = area_map
         self.map_width = len(self.map_tile_data[0])
@@ -136,7 +134,7 @@ class World:
                 }
 
 
-    @timed
+
     def add_static_occupancy(self, tile):
         """
         Increments the static occupancy count of tiles affected by static blocker being placed at (x, y) by 1.
@@ -149,7 +147,7 @@ class World:
             if self.plus_static_blockers.in_map_bounds(plus_tile.x, plus_tile.y):
                 self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, 1)
 
-    @timed
+
     def delete_entity(self, eid):
         """
         Removes the entity from all component maps. This should also remove all references to the entity so it is
@@ -173,7 +171,7 @@ class World:
         self.clickbox.pop(eid, None)
         self.sprite.pop(eid, None)
 
-    @timed
+
     def spawn_player(self, spawn_tile):
         eid = self.entity_manager.create()
 
@@ -194,11 +192,11 @@ class World:
 
         return eid
 
-    @timed
+
     def debug_area_setup(self):
         self.spawn_chest()
 
-    @timed
+
     def spawn_chest(self):
         eid = self.entity_manager.create()
         tile = Vec2i(28, 18)
@@ -217,12 +215,12 @@ class World:
             "priority": RenderPriority.CHEST,
         }
 
-    @timed
+
     def load_enemies(self, enemy_spawn_tiles):
         for tile in enemy_spawn_tiles:
             self.spawn_enemy(tile)
 
-    @timed
+
     def spawn_enemy(self, spawn_tile):
         eid = self.entity_manager.create()
 

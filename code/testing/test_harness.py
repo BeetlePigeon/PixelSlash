@@ -5,8 +5,17 @@ import pygame
 import sys
 import random
 from test_scenarios import scenarios
-from profiling.profiler import RESULTS_PATH, write_profiler_results
+from profiling.profiler import PROFILER_RESULTS_PATH, write_profiler_results
 from area_maps import area_maps
+import time
+import math
+from statistics import mean
+from pathlib import Path
+from viztracer import VizTracer
+import gc
+
+
+BENCHMARK_RESULTS_PATH = Path(__file__).resolve().parent / "benchmark_results.txt"
 
 
 class Harness:
@@ -38,7 +47,9 @@ class Harness:
 
 
     def run(self, simulated_fps=60, num_ticks=99999, visualize=True):
+        tick_timings = []
         for _ in range(num_ticks):
+            start = time.perf_counter_ns()
             if visualize:
                 self.game.clock.tick(simulated_fps)
                 self.game.fps= self.game.clock.get_fps()
@@ -57,6 +68,10 @@ class Harness:
                 self.game.draw(1)
             else:
                 self.game.world.world_camera.center_on(self.game.world.transform[self.game.world.player].cpos)
+            elapsed = time.perf_counter_ns() - start
+            tick_timings.append(elapsed)
+
+        return tick_timings
 
 
     def get_scripted_input(self, tick):
@@ -117,14 +132,60 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
     'simulated_fps': How many simulation ticks can run each second. Note that this is an upper bound; the real number
     of ticks ran each second is hardware constrained.
     """
+#    tracer = VizTracer(log_gc=True)
+#    tracer.start()
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
-        harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
+        tick_timings = harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
+        output_benchmark_results(tick_timings)
+#    tracer.stop()
+#    tracer.save("trace.json")
+
+
+def output_benchmark_results(tick_timings):
+    def percentile(samples, p):
+        idx = math.ceil(p * len(samples)) - 1
+        return samples[idx]
+
+    stats = {
+        "total": sum(tick_timings),
+        "avg": mean(tick_timings),
+        "max": max(tick_timings),
+        "99.9p": percentile(tick_timings, .999),
+        "99p": percentile(tick_timings, .99),
+        "95p": percentile(tick_timings, .95),
+        "90p": percentile(tick_timings, .90),
+    }
+
+    with open(BENCHMARK_RESULTS_PATH, "w", encoding="utf-8") as file:
+        file.write(f"\n{'=' * 80}\n")
+        file.write(f"Benchmark results\n")
+        file.write(f"Total ticks recorded: {len(tick_timings)}\n")
+        file.write(f"{'=' * 80}\n\n")
+#        file.write("AGGREGATE TIMINGS (ms)\n\n")
+        file.write(
+            f"{'Max':>9}"
+            f"{'99.9p':>9}"
+            f"{'99p':>9}"
+            f"{'95p':>9}"
+            f"{'90p':>9}"
+            f"{'Avg':>9}"
+            f"{'Total':>10}\n"
+        )
+        file.write(
+            f"{stats['max'] / 1_000_000:9.3f}"
+            f"{stats['99.9p'] / 1_000_000:9.3f}"
+            f"{stats['99p'] / 1_000_000:9.3f}"
+            f"{stats['95p'] / 1_000_000:9.3f}"
+            f"{stats['90p'] / 1_000_000:9.3f}"
+            f"{stats['avg'] / 1_000_000:9.3f}"
+            f"{stats['total'] / 1_000_000:10.3f}\n"
+        )
 
 
 if __name__ == '__main__':
-    with open(RESULTS_PATH, "w", encoding="utf-8") as file:
-        run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=False, simulated_fps=3000)
-        write_profiler_results(file, "open_chase")
+    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=False, simulated_fps=3000)
+    with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
+        write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()
     sys.exit()
