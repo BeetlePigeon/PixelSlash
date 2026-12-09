@@ -75,7 +75,7 @@ class World:
         self.object_interact_range = {}     # Used for objects: specifies maximum tile distance away to interact with.
         self.sprite = {}        # Sprite asset and rendering properties.
         # sprite[eid] -> {
-        #   "image_metadata": ...,  # Shared asset data: image + anchor.
+        #   "image_metadata": ...,  # Shared asset metadata: size, anchor, atlas_id, uv_region.
         #   "depth_offset": ...,    # Screen-pixel adjustment to sorting Y.
         #   "priority": ...,        # RenderPriority; breaks depth ties.
         # }
@@ -129,7 +129,7 @@ class World:
                 self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
                 self.sprite[eid] = {
                     "image_metadata": image_metadata,
-                    "depth_offset": - image_metadata["image"].get_height() // 2, # Use the very top of the tile for depth sort.
+                    "depth_offset": - image_metadata["size"][1] // 2, # Use the very top of the tile for depth sort.
                     "priority": RenderPriority.FLOOR,
                 }
 
@@ -226,7 +226,7 @@ class World:
 
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
-        self.footprint[eid] = "plus"
+        self.footprint[eid] = "single"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,

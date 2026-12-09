@@ -1,5 +1,4 @@
 from coordinates import world_to_screen
-from objects import Vec2i
 import pygame
 
 
@@ -8,8 +7,7 @@ def get_clickbox_rect(world, eid, clickbox_dict):
     w, h = size.x, size.y
     offset = clickbox_dict["offset"]
     world_pos = world.transform[eid].cpos
-    surface = world.game.display.render_surface
-    viewport_size = Vec2i(*surface.get_size())
+    viewport_size = world.game.display.internal_size
 
     screen_pos = world_to_screen(world_pos, world.world_camera.position, viewport_size)
     rect_center = screen_pos + offset

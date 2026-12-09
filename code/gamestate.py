@@ -33,7 +33,7 @@ class State:
         pass
 
 
-    def draw(self, surface, render_alpha):
+    def draw(self, render_alpha):
         pass
 
 
@@ -173,8 +173,13 @@ class StateGameplay(State):
         goal_resolution_system(self.game.world)
 
 
-    def draw(self, surface, render_alpha):
-        """Center the camera on the player's rendered position, then draw tile layer, actor layer, and finally UI layer."""
+    def draw(self, render_alpha):
+        """
+        Center the camera on the player's rendered position, then draw sprites.
+
+        sprite_system handles depth-ordering and populating instances with sprite render positions and submits
+        the instance data to game.renderer which does a single draw call.
+        """
         # Get the player's position at the moment being rendered.
         world = self.game.world
         player_transform = world.transform[world.player]
@@ -183,12 +188,5 @@ class StateGameplay(State):
         # Center the camera on that position.
         world.world_camera.center_on(player_render_pos)
 
-        # Draw the world layer by layer using the updated camera position.
-        sprite_system(self.game.world, surface, render_alpha)
-
-        # Draw the UI
-        self.ui.draw_player_text_panel()
-
-        # Debug tools
-        if self.game.debug_mode:
-            self.debug.draw_debug_items(self.game.world, surface)
+        # Interpolate and sort sprites by depth order and draw them.
+        sprite_system(world, self.game.renderer, render_alpha)

@@ -11,6 +11,8 @@ from gamestate import StateGameplay
 from world import World
 from profiling.profiler import PROFILER_RESULTS_PATH, timed, write_profiler_results
 from area_maps import area_maps
+from renderer import Renderer
+import numpy as np
 
 
 class Game:
@@ -24,26 +26,30 @@ class Game:
         # Settings
         self.settings = load_settings()
 
-        # Window and Display
-        self.display = Display(self)
+        # Display and Renderer
+        self.display = Display()
         pygame.display.set_caption('PixelSlash')
+        self.renderer = Renderer(self.display.ctx, (self.display.internal_width, self.display.internal_height))
 
         # Input
         self.input_handler = InputHandler()
         self.input_buffer = InputBuffer()
         self.mouse_pos_internal = (0, 0)
 
-        # Entity Manager
+        # Entity manager
         self.entity_manager = EntityManager()
 
-        # Asset Manager
+        # Asset manager
         self.asset_manager = AssetManager()
         self.asset_manager.load()
+        max_texture_size = self.display.ctx.info["GL_MAX_TEXTURE_SIZE"]
+        atlas = self.asset_manager.build_atlas(max_texture_size)
+        self.renderer.load_atlas(atlas)
 
         # World
         self.world = World(self, self.entity_manager)
 
-        # Game State Machine
+        # Game state machine
         self.states = {
             'STARTUP': StateGameplay(self),
         }
@@ -100,15 +106,9 @@ class Game:
 
 
     def draw(self, render_interpolation_factor):
-        self.display.render_surface.fill((0, 0, 0))
-        self.state.draw(self.display.render_surface, render_interpolation_factor)
-        scaled_width = (self.display.internal_size.x * self.display.scale)
-        scaled_height = (self.display.internal_size.y * self.display.scale)
-        x_offset = (self.display.window_size[0] - scaled_width) // 2
-        y_offset = (self.display.window_size[1] - scaled_height) // 2
-        scaled_surface = pygame.transform.scale_by(self.display.render_surface, self.display.scale)
-        self.display.window.blit(scaled_surface, (x_offset, y_offset))
-        pygame.display.flip()
+        self.renderer.begin_frame()
+        self.state.draw(render_interpolation_factor)
+        self.renderer.end_frame()
 
 
     def run(self):

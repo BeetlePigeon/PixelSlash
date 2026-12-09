@@ -1,5 +1,6 @@
 from objects import Vec2i
 from coordinates import world_to_screen
+import numpy as np
 
 
 def interpolate_cpos(prev, curr, alpha):
@@ -25,17 +26,16 @@ def interpolate_cpos(prev, curr, alpha):
 
 
 
-def sprite_system(world, surface, render_alpha):
+def sprite_system(world, renderer, render_alpha):
     """
-    Render all world sprites in back-to-front order.
+    Submits a batch of depth-ordered sprite data to the renderer.
+    Sprites are rendered in back-to-front order. Each entity with a Sprite component must also have a Transform.
 
-    Each entity with a Sprite component must also have a Transform.
-
-    Rendering occurs in three stages:
+    Rendering occurs in these stages:
         1. Calculate interpolated sprite positions and sorting keys.
-        2. Sort sprites by depth, using priority for tie-breaks, and
-        eid for secondary tie-breaks.
-        3. Blit the sorted sprites onto the destination surface.
+        2. Sort sprites by depth, using priority for tie-breaks, and eid for secondary tie-breaks.
+        3. Construct sprite instance data.
+        4. Submit the batch to the renderer (does one call for the entire batch - juicy.)
 
     Sorting key:
         (depth, priority, eid)
@@ -60,7 +60,7 @@ def sprite_system(world, surface, render_alpha):
         surface: Destination surface at internal render resolution.
         render_alpha: Interpolation fraction between simulation ticks.
     """
-    viewport_size = Vec2i(*surface.get_size())
+    viewport_size = world.game.display.internal_size
     draw_list = []
 
     for eid, sprite in world.sprite.items():
@@ -77,31 +77,38 @@ def sprite_system(world, surface, render_alpha):
             viewport_size
         )
 
-        # Asset metadata provides the image surf and its pixel offset.
+        # Asset metadata provides its anchor (pixel offset) for proper depth sorting.
         sprite_data = sprite["image_metadata"]
-        image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
 
         # Depth determines back-to-front ordering.
-        # Priority only matters when two sprites have equal depth.
+        # Priority only matters for tiebreaking between sprites of identical depth.
         depth = screen_pos.y + sprite["depth_offset"]
         priority = sprite["priority"]
 
         # Image placement is calculated separately from sorting.
         # The anchor aligns the artwork with the entity's world position.
         # Positive elevation moves the artwork upward on the screen.
-        draw_pos = (
-            screen_pos.x + sprite_offset.x,
-            screen_pos.y + sprite_offset.y - transform.elevation,
-        )
+        x= screen_pos.x + sprite_offset.x
+        y= screen_pos.y + sprite_offset.y - transform.elevation
+        w, h = sprite_data["size"]
 
         # Store the sorting key and the data needed to draw the image.
-        draw_list.append(
-            (depth, priority, eid, image, draw_pos)
-        )
+        draw_list.append((
+            depth, priority, eid,
+            x, y, w, h,
+            *sprite_data["uv_region"]
+        ))
 
     # Sort by depth, tie-break by priority, secondary and final deterministic tie-break by eid.
     draw_list.sort(key=lambda r: (r[0], r[1], r[2]))
 
-    for _depth, _priority, _eid, image, pos in draw_list:
-        surface.blit(image, pos)
+    if not draw_list:
+        return
+
+    instances = np.array(
+        [entry[3:] for entry in draw_list],
+        dtype="float32"
+    )
+
+    renderer.draw_sprites(instances)
