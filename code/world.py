@@ -33,6 +33,7 @@ class World:
         # Tag components
         self.actor = set()      # Entities such as the player and enemy characters.
         self.object = set()     # World objects that can be interacted with, distinct from actors/tiles.
+        self.tile = set()       # Map floor tiles.
 
         self.last_search = 0                    # The tick the last A* path search was called.
         self.pf_requests = OrderedDict()        # Stores 'actor': 'tick' on the tick an actor requests a pathfind.
@@ -121,6 +122,7 @@ class World:
             for x, tile_type in enumerate(row):
                 tile = Vec2i(x, y)
                 eid = self.entity_manager.create()
+                self.tile.add(eid)
                 if tile_type == 0:
                     image_metadata = self.game.asset_manager.image_metadata["block"]
                     self.add_static_occupancy(tile)

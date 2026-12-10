@@ -74,7 +74,6 @@ class Game:
         self.state.startup(persistent)
 
 
-    @timed
     def update_state(self, input_state):
         if self.state.quit:
             self.done = True
@@ -103,7 +102,7 @@ class Game:
         internal_y = max(0, min(internal_h - 1, internal_y))
         return internal_x, internal_y
 
-
+    @timed
     def draw(self, render_interpolation_factor):
         self.renderer.begin_frame()
         self.state.draw(render_interpolation_factor)
@@ -170,7 +169,7 @@ class Game:
 
 if __name__ == '__main__':
     game = Game()
-    game.world.load_area(area_maps["tiny_map"])
+    game.world.load_area(area_maps["open_map"])
     game.run()
     pygame.quit()
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:

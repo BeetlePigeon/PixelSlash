@@ -1,6 +1,7 @@
 import pygame
 import moderngl
 import numpy as np
+from profiling.profiler import timed
 
 
 INSTANCE_STRIDE = 8 * 4  # 8 float32 values per instance
@@ -71,14 +72,14 @@ class Renderer:
         self.atlas.repeat_x = False
         self.atlas.repeat_y = False
 
-
+    @timed
     def begin_frame(self):
         self.scene_fbo.use()
         self.ctx.viewport = (0, 0, *self.render_size)
         self.ctx.enable(moderngl.BLEND)
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)
 
-
+    @timed
     def draw_sprites(self, instances):
         """
         Draw a depth-ordered batch of sprites using the current atlas.
@@ -95,7 +96,7 @@ class Renderer:
         if count == 0:
             return
         if count > self.instance_capacity:
-            # Dynamically expand the atlas when there are too many instances
+            # Dynamically expand the instance buffer when there are too many instances
             self.instance_capacity = max(count, self.instance_capacity * 2)
             self.instance_buffer.orphan(self.instance_capacity * INSTANCE_STRIDE)
 
@@ -103,7 +104,7 @@ class Renderer:
         self.atlas.use(location=0)
         self.sprite_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
 
-
+    @timed
     def end_frame(self):
         self.ctx.screen.use()
         self.ctx.viewport = (0, 0, *self.ctx.screen.size)

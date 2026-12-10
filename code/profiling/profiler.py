@@ -114,21 +114,23 @@ def write_profiler_results(file, scenario_name=None, rank_by="Game.update_state"
             f"{stats['total'] / 1_000_000:10.3f}\n"
         )
 
-    file.write(f"\n{'=' * 80}\n")
-    file.write("LONGEST PER-TICK TIMINGS\n")
-    file.write(f"{'=' * 80}\n\n")
+    worst_ticks = get_worst_ticks(rank_by, limit)
+    if worst_ticks:
+        file.write(f"\n\n{'=' * 80}\n")
+        file.write("LONGEST PER-TICK TIMINGS\n")
+        file.write(f"{'=' * 80}\n\n")
 
-    for tick, total in get_worst_ticks(rank_by, limit):
-        tick_timings = timings[tick]
-        file.write(f"Tick {tick}: ({total / 1_000_000:5.3f}ms)\n")
-        for name, samples in tick_timings.items():
-            file.write(
-                f"    {name + ':':<40} "
-                f"calls={len(samples):<7d} "
-                f"total={sum(samples) / 1_000_000:5.3f}ms "
-                f"avg={mean(samples) / 1_000_000:5.3f}ms "
-                f"max={max(samples) / 1_000_000:5.3f}ms\n"
-            )
-        file.write('\n')
+        for tick, total in get_worst_ticks(rank_by, limit):
+            tick_timings = timings[tick]
+            file.write(f"Tick {tick}: ({total / 1_000_000:5.3f}ms)\n")
+            for name, samples in tick_timings.items():
+                file.write(
+                    f"    {name + ':':<40} "
+                    f"calls={len(samples):<7d} "
+                    f"total={sum(samples) / 1_000_000:5.3f}ms "
+                    f"avg={mean(samples) / 1_000_000:5.3f}ms "
+                    f"max={max(samples) / 1_000_000:5.3f}ms\n"
+                )
+            file.write('\n')
 
-    clear_timings()
+            clear_timings()

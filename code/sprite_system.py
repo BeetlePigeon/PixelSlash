@@ -1,6 +1,8 @@
 from objects import Vec2i
 from coordinates import world_to_screen
 import numpy as np
+from profiling.profiler import timed
+import time
 
 
 def interpolate_cpos(prev, curr, alpha):
@@ -24,8 +26,7 @@ def interpolate_cpos(prev, curr, alpha):
         round(prev.y + (curr.y - prev.y) * alpha),
     )
 
-
-
+@timed
 def sprite_system(world, renderer, render_alpha):
     """
     Submits a batch of depth-ordered sprite data to the renderer.
@@ -57,17 +58,24 @@ def sprite_system(world, renderer, render_alpha):
 
     Args:
         world: World containing components, entities, and camera.
-        surface: Destination surface at internal render resolution.
+        renderer: game.renderer object.
         render_alpha: Interpolation fraction between simulation ticks.
     """
     viewport_size = world.game.display.internal_size
     draw_list = []
 
+    timings = {}
+    start = time.perf_counter_ns()
     for eid, sprite in world.sprite.items():
         transform = world.transform[eid]
 
-        # Interpolate between simulation positions for smooth rendering.
-        interp_cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
+        if eid not in world.tile:
+            # Interpolate between simulation positions for smooth rendering.
+            interp_cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
+        else:
+            # Tiles are static so interpolating position does no work.
+#            interp_cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
+            interp_cpos = transform.cpos
 
         # Project the entity's longitudinal plane world position into screen space.
         # Elevation and sprite anchor offsetting have not been applied yet.
@@ -99,16 +107,21 @@ def sprite_system(world, renderer, render_alpha):
             x, y, w, h,
             *sprite_data["uv_region"]
         ))
+    timings[0] = time.perf_counter_ns() - start
 
+    start = time.perf_counter_ns()
     # Sort by depth, tie-break by priority, secondary and final deterministic tie-break by eid.
     draw_list.sort(key=lambda r: (r[0], r[1], r[2]))
+    timings[1] = time.perf_counter_ns() - start
 
     if not draw_list:
         return
 
+    start = time.perf_counter_ns()
     instances = np.array(
         [entry[3:] for entry in draw_list],
         dtype="float32"
     )
-
+    timings[2] = time.perf_counter_ns() - start
+#    print(f"{[timing / 1_000_000 for timing in timings.values()]}")
     renderer.draw_sprites(instances)
