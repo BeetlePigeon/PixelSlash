@@ -85,7 +85,7 @@ def write_profiler_results(file, scenario_name=None, rank_by="Game.update_state"
         file.write(f"SCENARIO: {scenario_name}\n")
     else:
         file.write(f"Results captured from improvised gameplay session\n")
-    file.write(f"Total ticks recorded: {len(timings)}\n")
+    file.write(f"Ticks per trial recorded: {len(timings)}\n")
     file.write(f"{'=' * 80}\n\n")
     file.write("AGGREGATE TIMINGS (ms)\n\n")
 

@@ -127,8 +127,8 @@ class Renderer:
 
     def load_terrain_instances(self, instances):
         if self.terrain_vao is not None:
-            self.terrain_buffer.release()
             self.terrain_vao.release()
+            self.terrain_buffer.release()
 
         self.terrain_buffer = None
         self.terrain_vao = None
@@ -146,7 +146,7 @@ class Renderer:
             ]
         )
 
-
+    @timed
     def draw_terrain(self):
         if self.terrain_instance_count == 0:
             return

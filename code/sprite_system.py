@@ -33,7 +33,7 @@ def interpolate_cpos(prev, curr, alpha):
 def sprite_system(world, renderer, render_alpha):
     """
     Prepares and renders depth-sorted non-terrain sprites.
-    Non-terrain sprite instances are built just once during map creation since they are static.
+    Terrain sprite instances are built just once during map creation since they are static.
     """
     instances = build_sprite_instances(world, world.sprite, render_alpha)
     renderer.draw_sprites(instances)
@@ -76,9 +76,9 @@ def build_sprite_instances(world, sprites, render_alpha=None):
             *sprite_data["uv_region"]
         ))
 
-        draw_list.sort(key=lambda item: (item[0], item[1], item[2]))
+    draw_list.sort(key=lambda item: (item[0], item[1], item[2]))
 
-        return np.array(
-            [entry[3:] for entry in draw_list],
-            dtype="float32"
-        ).reshape(-1, 8)
+    return np.array(
+        [entry[3:] for entry in draw_list],
+        dtype="float32"
+    ).reshape(-1, 8)
