@@ -25,12 +25,12 @@ open_chase = {
     "area_map": "open_map",
     "enemy_positions": open_chase_spawns(),
     "inputs": {
-            32: [("move_mouse", (320, 50))],
-            33: [("mouse_press", 0)],
-            34: [("mouse_release", 0)],
-            500: [("move_mouse", (20, 450))],
-            501: [("mouse_press", 0)],
-            502: [("mouse_release", 0)],
+            16: [("move_mouse", (320, 50))],
+            17: [("mouse_press", 0)],
+            18: [("mouse_release", 0)],
+            250: [("move_mouse", (20, 450))],
+            251: [("mouse_press", 0)],
+            252: [("mouse_release", 0)],
         }
     }
 

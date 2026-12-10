@@ -22,6 +22,7 @@ class Game:
         self.clock = pygame.time.Clock()
         self.fps = 0
         self.sim_accumulator = 0.0
+        self.last_caption_update = 0
 
         # Settings
         self.settings = load_settings()
@@ -92,16 +93,14 @@ class Game:
 
     def window_to_internal_mouse_pos(self, window_pos):
         window_x, window_y = window_pos
-        scaled_width = self.display.internal_size.x * self.display.scale
-        scaled_height = self.display.internal_size.y * self.display.scale
-        x_offset = (self.display.window_size[0] - scaled_width) // 2
-        y_offset = (self.display.window_size[1] - scaled_height) // 2
-        internal_x = (window_x - x_offset) // self.display.scale
-        internal_y = (window_y - y_offset) // self.display.scale
-
+        window_w, window_h = self.display.window_size
+        internal_w = self.display.internal_width
+        internal_h = self.display.internal_height
+        internal_x = window_x * internal_w // window_w
+        internal_y = window_y * internal_h // window_h
         # Clamp to internal surface bounds.
-        internal_x = max(0, min(self.display.internal_width - 1, internal_x))
-        internal_y = max(0, min(self.display.internal_height - 1, internal_y))
+        internal_x = max(0, min(internal_w - 1, internal_x))
+        internal_y = max(0, min(internal_h - 1, internal_y))
         return internal_x, internal_y
 
 
@@ -115,6 +114,10 @@ class Game:
         while not self.done:
             raw_frame_dt = self.clock.tick(self.display.fps_cap) / 1000.0
             self.fps = self.clock.get_fps()
+            now = pygame.time.get_ticks()
+            if now - self.last_caption_update >= 500:
+                pygame.display.set_caption(f"Pixel Slash | FPS: {self.fps:.1f}")
+                self.last_caption_update = now
             frame_dt = raw_frame_dt
             if frame_dt > MAX_FRAME_DT:
                 frame_dt = MAX_FRAME_DT
@@ -167,7 +170,7 @@ class Game:
 
 if __name__ == '__main__':
     game = Game()
-    game.world.load_area(area_maps["obstacle_map"])
+    game.world.load_area(area_maps["tiny_map"])
     game.run()
     pygame.quit()
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:

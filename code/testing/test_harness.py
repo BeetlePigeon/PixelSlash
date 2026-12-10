@@ -49,6 +49,7 @@ class Harness:
 
         # Benchmarking
         self.tick_timings = []
+        self.frame_timings = []
 
 
     def run(self, simulated_fps=60, num_ticks=99999, visualize=True):
@@ -69,14 +70,16 @@ class Harness:
 
             start = time.perf_counter_ns()
             self.game.update_state(input_state)
-            elapsed = time.perf_counter_ns() - start    # Benchmark update loop
+            elapsed = time.perf_counter_ns() - start    # Benchmark simulation loop
 
             self.tick_timings.append(elapsed)
+            start = time.perf_counter_ns()
             if visualize:
                 self.game.draw(1)
             else:
                 self.game.world.world_camera.center_on(self.game.world.transform[self.game.world.player].cpos)
-
+            elapsed = time.perf_counter_ns() - start    # Benchmark draw loop
+            self.frame_timings.append(elapsed)
 
 
     def get_scripted_input(self, tick):
@@ -142,19 +145,20 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
         harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
-#    output_benchmark_results(harness.tick_timings)
+    output_benchmark_results(harness.tick_timings, harness.frame_timings)
 #    tracer.stop()
 #    tracer.save("trace.json")
 
 
-def output_benchmark_results(tick_timings):
+def output_benchmark_results(tick_timings, frame_timings):
     tick_timings = sorted(tick_timings)
+    frame_timings = sorted(frame_timings)
 
     def percentile(samples, p):
         idx = math.ceil(p * len(samples)) - 1
         return samples[idx]
 
-    stats = {
+    tick_stats = {
         "total": sum(tick_timings),
         "avg": mean(tick_timings),
         "max": max(tick_timings),
@@ -166,9 +170,21 @@ def output_benchmark_results(tick_timings):
         "over_4ms": sum(t > 4_000_000 for t in tick_timings),
     }
 
+    frame_stats = {
+        "total": sum(frame_timings),
+        "avg": mean(frame_timings),
+        "max": max(frame_timings),
+        "99.9p": percentile(frame_timings, .999),
+        "99p": percentile(frame_timings, .99),
+        "95p": percentile(frame_timings, .95),
+        "90p": percentile(frame_timings, .90),
+        "50p": percentile(frame_timings, .50),
+        "over_4ms": sum(t > 4_000_000 for t in frame_timings),
+    }
+
     with open(BENCHMARK_RESULTS_PATH, "w", encoding="utf-8") as file:
         file.write(f"\n{'=' * 80}\n")
-        file.write(f"Benchmark results\n")
+        file.write(f"Simulation benchmark results\n")
         file.write(f"Total ticks recorded: {len(tick_timings)}\n")
         file.write(f"{'=' * 80}\n\n")
         file.write("AGGREGATE TIMINGS (ms)\n\n")
@@ -185,22 +201,49 @@ def output_benchmark_results(tick_timings):
             f"{'%Over4ms':>10}\n"
         )
         file.write(
-            f"{stats['max'] / 1_000_000:9.3f}"
-            f"{stats['99.9p'] / 1_000_000:9.3f}"
-            f"{stats['99p'] / 1_000_000:9.3f}"
-            f"{stats['95p'] / 1_000_000:9.3f}"
-            f"{stats['90p'] / 1_000_000:9.3f}"
-            f"{stats['50p'] / 1_000_000:9.3f}"
-            f"{stats['avg'] / 1_000_000:9.3f}"
-            f"{stats['total'] / 1_000_000:10.3f}"
-            f"{100 * stats['over_4ms'] / len(tick_timings):10.3f}\n"
+            f"{tick_stats['max'] / 1_000_000:9.3f}"
+            f"{tick_stats['99.9p'] / 1_000_000:9.3f}"
+            f"{tick_stats['99p'] / 1_000_000:9.3f}"
+            f"{tick_stats['95p'] / 1_000_000:9.3f}"
+            f"{tick_stats['90p'] / 1_000_000:9.3f}"
+            f"{tick_stats['50p'] / 1_000_000:9.3f}"
+            f"{tick_stats['avg'] / 1_000_000:9.3f}"
+            f"{tick_stats['total'] / 1_000_000:10.3f}"
+            f"{100 * tick_stats['over_4ms'] / len(tick_timings):10.3f}\n"
+        )
+
+        file.write(f"\n{'=' * 80}\n")
+        file.write(f"Drawing benchmark results\n")
+        file.write(f"Total ticks recorded: {len(frame_timings)}\n")
+        file.write(f"{'=' * 80}\n\n")
+        file.write("AGGREGATE TIMINGS (ms)\n\n")
+
+        file.write(
+            f"{'Max':>9}"
+            f"{'99.9p':>9}"
+            f"{'99p':>9}"
+            f"{'95p':>9}"
+            f"{'90p':>9}"
+            f"{'Med':>9}"
+            f"{'Avg':>9}"
+            f"{'Total':>10}"
+            f"{'%Over4ms':>10}\n"
+        )
+        file.write(
+            f"{frame_stats['max'] / 1_000_000:9.3f}"
+            f"{frame_stats['99.9p'] / 1_000_000:9.3f}"
+            f"{frame_stats['99p'] / 1_000_000:9.3f}"
+            f"{frame_stats['95p'] / 1_000_000:9.3f}"
+            f"{frame_stats['90p'] / 1_000_000:9.3f}"
+            f"{frame_stats['50p'] / 1_000_000:9.3f}"
+            f"{frame_stats['avg'] / 1_000_000:9.3f}"
+            f"{frame_stats['total'] / 1_000_000:10.3f}"
+            f"{100 * frame_stats['over_4ms'] / len(frame_timings):10.3f}\n"
         )
 
 
 if __name__ == '__main__':
-
-    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=1850, visualize=False, simulated_fps=3000)
-
+    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=925, visualize=True, simulated_fps=3000)
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
         write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()

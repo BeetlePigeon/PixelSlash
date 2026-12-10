@@ -199,6 +199,13 @@ open_map_tiles = [
      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 ]
 
+tiny_map_tiles = [
+    [0, 0, 0, 0, 0],
+    [0, 1, 1, 1, 0],
+    [0, 1, 1, 1, 0],
+    [0, 1, 1, 1, 0],
+    [0, 0, 0, 0, 0],
+]
 
 open_map = {
     "player_spawn": Vec2i(20, 30),
@@ -220,9 +227,16 @@ collapse_scenario_map = {
     "enemy_positions": [],
 }
 
+tiny_map = {
+    "player_spawn": Vec2i(2, 2),
+    "map_tiles": tiny_map_tiles,
+    "enemy_positions": [],
+}
+
 
 area_maps = {
     "open_map": open_map,
     "obstacle_map": obstacle_map,
     "collapse_scenario_map": collapse_scenario_map,
+    "tiny_map": tiny_map,
 }

@@ -226,7 +226,7 @@ class World:
 
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
-        self.footprint[eid] = "single"
+        self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,

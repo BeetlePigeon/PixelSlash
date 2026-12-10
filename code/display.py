@@ -12,7 +12,7 @@ class Display:
         self.internal_size = INTERNAL_RES
 
         self.scale = 1
-        self.window_size = (self.internal_width * self.scale, self.internal_height * self.scale)
+        self.window_size = (int(self.internal_width * self.scale), int(self.internal_height * self.scale))
         self.fps_cap = 0
 
         pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 3)
