@@ -2,6 +2,12 @@ from constants import WORLD_UNITS, TILE_PIXELS
 from objects import Vec2i
 
 
+def world_to_projected(world_pos: Vec2i) -> tuple[float, float]:
+    return (
+        (world_pos.x - world_pos.y) * TILE_PIXELS / (2 * WORLD_UNITS),
+        (world_pos.x + world_pos.y) * TILE_PIXELS / (4 * WORLD_UNITS),
+    )
+
 def world_to_screen(world_pos: Vec2i, camera_pos: Vec2i, viewport_size: Vec2i) -> Vec2i:
     """Convert world coordinates to internal screen pixels.
 

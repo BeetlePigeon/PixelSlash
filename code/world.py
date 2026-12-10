@@ -7,6 +7,7 @@ from controllers import WalkController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from collections import OrderedDict
 from native_wrapper import BlockerGrid
+from sprite_system import build_sprite_instances
 from profiling.profiler import timed
 
 
@@ -80,7 +81,12 @@ class World:
         #   "depth_offset": ...,    # Screen-pixel adjustment to sorting Y.
         #   "priority": ...,        # RenderPriority; breaks depth ties.
         # }
-
+        self.terrain_sprite = {}  # Floor tile sprites.
+        # terrain_sprite[eid] -> {
+        #   "image_metadata": ...,  # Shared asset metadata: size, anchor, atlas_id, uv_region.
+        #   "depth_offset": ...,    # Screen-pixel adjustment to sorting Y.
+        #   "priority": ...,        # RenderPriority; breaks depth ties.
+        # }
         # Initialize the map, occupancy grids, player, and camera variables
         self.player = None
         self.world_camera = Camera()
@@ -97,8 +103,10 @@ class World:
 
 
     def load_area(self, area_map):
-        # Loads map tiles and builds their collision
+        # Loads map tiles and builds their collision and sprite instance data
         self.load_map_tiles(area_map["map_tiles"])
+        terrain_instances = build_sprite_instances(self, self.terrain_sprite)
+        self.game.renderer.load_terrain_instances(terrain_instances)
 
         # Spawn the player
         self.player = self.spawn_player(area_map["player_spawn"])
@@ -129,7 +137,7 @@ class World:
                 elif tile_type == 1:
                     image_metadata = self.game.asset_manager.image_metadata["water"]
                 self.transform[eid] = Transform(cpos=tile_center(tile), prev_cpos=tile_center(tile), elevation=0)
-                self.sprite[eid] = {
+                self.terrain_sprite[eid] = {
                     "image_metadata": image_metadata,
                     "depth_offset": - image_metadata["size"][1] // 2, # Use the very top of the tile for depth sort.
                     "priority": RenderPriority.FLOOR,

@@ -27,6 +27,9 @@ class Renderer:
         # Dynamic instance buffer
         self.instance_capacity = 4096
         self.instance_buffer = ctx.buffer(reserve=self.instance_capacity * INSTANCE_STRIDE, dynamic=True)
+        self.terrain_buffer = None
+        self.terrain_vao = None
+        self.terrain_instance_count = 0
 
         # Scene framebuffer
         self.scene_texture = ctx.texture(render_size, 4)
@@ -85,12 +88,16 @@ class Renderer:
         Draw a depth-ordered batch of sprites using the current atlas.
 
         instances: NumPy float32 array of shape (N, 8).
+
         Each row contains:
             x, y, width, height, u, v, uv_width, uv_height
 
-        Position represents the top-left corner in internal screen pixels.
+        Position represents the top-left corner in projected map space.
+        Dimensions are expressed in pixels.
         UV origin represents the bottom-left corner of the atlas region.
         Instances must be ordered back to front.
+
+        The shader applies the camera offset and aligns sprites to the screen pixel grid.
         """
         count = len(instances)
         if count == 0:
@@ -114,6 +121,39 @@ class Renderer:
         pygame.display.flip()
 
 
+    def set_camera_offset(self, camera_offset):
+        self.sprite_program["camera_offset"].value = camera_offset
+
+
+    def load_terrain_instances(self, instances):
+        if self.terrain_vao is not None:
+            self.terrain_buffer.release()
+            self.terrain_vao.release()
+
+        self.terrain_buffer = None
+        self.terrain_vao = None
+        self.terrain_instance_count = len(instances)
+
+        if self.terrain_instance_count == 0:
+            return
+
+        self.terrain_buffer = self.ctx.buffer(instances.tobytes())
+        self.terrain_vao = self.ctx.vertex_array(
+            self.sprite_program,
+            [
+                (self.vbo, "2f 2f", "in_position", "in_uv"),
+                (self.terrain_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
+            ]
+        )
+
+
+    def draw_terrain(self):
+        if self.terrain_instance_count == 0:
+            return
+        self.atlas.use(location=0)
+        self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
+
+
     def create_sprite_program(self):
         return self.ctx.program(
             vertex_shader="""
@@ -127,12 +167,13 @@ class Renderer:
             in vec4 sprite_uv_region;
             
             uniform vec2 screen_size;
-            
+            uniform vec2 camera_offset;
+
             out vec2 uv;
             
             void main()
             {
-                vec2 pixel_position = sprite_position + in_position * sprite_size;
+                vec2 pixel_position = floor(sprite_position + camera_offset) + in_position * sprite_size;
                 
                 vec2 ndc;
                 ndc.x = 2.0 * pixel_position.x / screen_size.x - 1.0;

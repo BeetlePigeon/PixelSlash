@@ -5,7 +5,7 @@ from movement_system import movement_system
 from goal_resolution_system import set_goal, goal_resolution_system
 from sprite_system import sprite_system, interpolate_cpos
 from objects import Vec2i
-from coordinates import screen_to_world
+from coordinates import world_to_projected, screen_to_world
 from clickbox_utils import get_clickbox_rect
 import pygame
 from chat_utils import pygame_key_to_char
@@ -180,13 +180,26 @@ class StateGameplay(State):
         sprite_system handles depth-ordering and populating instances with sprite render positions and submits
         the instance data to game.renderer which does a single draw call.
         """
-        # Get the player's position at the moment being rendered.
         world = self.game.world
+        renderer = self.game.renderer
+        viewport_size = self.game.display.internal_size
+
+        # Get the player's position at the moment being rendered.
         player_transform = world.transform[world.player]
         player_render_pos = interpolate_cpos(player_transform.prev_cpos, player_transform.cpos, render_alpha)
 
-        # Center the camera on that position.
+        # Center the camera on the player's DRAWN position.
         world.world_camera.center_on(player_render_pos)
 
-        # Interpolate and sort sprites by depth order and draw them.
+        # Project the camera position into isometric pixel space.
+        camera_x, camera_y = world_to_projected(world.world_camera.position)
+
+        # Calculate the shared camera translation and viewport shift.
+        camera_offset = (viewport_size.x // 2 - camera_x, viewport_size.y // 2 - camera_y)
+        world.game.renderer.set_camera_offset(camera_offset)
+
+        # Render static terrain first.
+        renderer.draw_terrain()
+
+        # Render depth-sorted non-terrain sprites.
         sprite_system(world, self.game.renderer, render_alpha)

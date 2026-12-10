@@ -1,5 +1,5 @@
 from objects import Vec2i
-from coordinates import world_to_screen
+from coordinates import world_to_projected
 import numpy as np
 from profiling.profiler import timed
 import time
@@ -20,7 +20,10 @@ def interpolate_cpos(prev, curr, alpha):
     Coordinates are rounded to integer world units.
 
     This function doesn't modify entity Transforms or simulation state
-    whatsoever. It just calculates a temporary rendering position."""
+    whatsoever. It just calculates a temporary rendering position.
+
+    Only used for dynamic sprites.
+    """
     return Vec2i(
         round(prev.x + (curr.x - prev.x) * alpha),
         round(prev.y + (curr.y - prev.y) * alpha),
@@ -29,99 +32,53 @@ def interpolate_cpos(prev, curr, alpha):
 @timed
 def sprite_system(world, renderer, render_alpha):
     """
-    Submits a batch of depth-ordered sprite data to the renderer.
+    Prepares and renders depth-sorted non-terrain sprites.
+    Non-terrain sprite instances are built just once during map creation since they are static.
+    """
+    instances = build_sprite_instances(world, world.sprite, render_alpha)
+    renderer.draw_sprites(instances)
+
+
+def build_sprite_instances(world, sprites, render_alpha=None):
+    """
+    Constructs depth-ordered sprite instances in projected map space.
     Sprites are rendered in back-to-front order. Each entity with a Sprite component must also have a Transform.
 
-    Rendering occurs in these stages:
-        1. Calculate interpolated sprite positions and sorting keys.
-        2. Sort sprites by depth, using priority for tie-breaks, and eid for secondary tie-breaks.
-        3. Construct sprite instance data.
-        4. Submit the batch to the renderer (does one call for the entire batch - juicy.)
+    sprites: Dictionary of sprite components keyed by eid.
+    render_alpha: Interpolation factor for dynamic sprites. None indicates no interpolation necessary (e.g. tiles.)
 
-    Sorting key:
-        (depth, priority, eid)
-
-        depth:
-            Projected world-position Y plus the sprite's depth_offset.
-            Lower values render first.
-
-        priority:
-            RenderPriority enum. Resolves ties between equal depth sprites.
-
-        eid:
-            Deterministic final tie-breaker.
-
-    Sprite placement is independent of sorting:
-        - The image anchor offsets the image from the projected cpos.
-        - Elevation offsets the drawn image vertically.
-        - Neither directly changes the sorting depth.
-
-    Args:
-        world: World containing components, entities, and camera.
-        renderer: game.renderer object.
-        render_alpha: Interpolation fraction between simulation ticks.
+    Returns: NumPy float32 array of shape (N, 8).
     """
-    viewport_size = world.game.display.internal_size
     draw_list = []
 
-    timings = {}
-    start = time.perf_counter_ns()
-    for eid, sprite in world.sprite.items():
+    for eid, sprite in sprites.items():
         transform = world.transform[eid]
-
-        if eid not in world.tile:
-            # Interpolate between simulation positions for smooth rendering.
-            interp_cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
+        if render_alpha is None:
+            cpos = transform.cpos
         else:
-            # Tiles are static so interpolating position does no work.
-#            interp_cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
-            interp_cpos = transform.cpos
+            cpos = interpolate_cpos(transform.prev_cpos, transform.cpos, render_alpha)
 
-        # Project the entity's longitudinal plane world position into screen space.
-        # Elevation and sprite anchor offsetting have not been applied yet.
-        screen_pos = world_to_screen(
-            interp_cpos,
-            world.world_camera.position,
-            viewport_size
-        )
-
-        # Asset metadata provides its anchor (pixel offset) for proper depth sorting.
+        projected_x, projected_y = world_to_projected(cpos)
         sprite_data = sprite["image_metadata"]
         sprite_offset = sprite_data["anchor"].value
 
-        # Depth determines back-to-front ordering.
-        # Priority only matters for tiebreaking between sprites of identical depth.
-        depth = screen_pos.y + sprite["depth_offset"]
+        depth = projected_y + sprite["depth_offset"]
         priority = sprite["priority"]
 
-        # Image placement is calculated separately from sorting.
-        # The anchor aligns the artwork with the entity's world position.
-        # Positive elevation moves the artwork upward on the screen.
-        x= screen_pos.x + sprite_offset.x
-        y= screen_pos.y + sprite_offset.y - transform.elevation
+        x = projected_x + sprite_offset.x
+        y = projected_y + sprite_offset.y - transform.elevation
+
         w, h = sprite_data["size"]
 
-        # Store the sorting key and the data needed to draw the image.
         draw_list.append((
             depth, priority, eid,
             x, y, w, h,
             *sprite_data["uv_region"]
         ))
-    timings[0] = time.perf_counter_ns() - start
 
-    start = time.perf_counter_ns()
-    # Sort by depth, tie-break by priority, secondary and final deterministic tie-break by eid.
-    draw_list.sort(key=lambda r: (r[0], r[1], r[2]))
-    timings[1] = time.perf_counter_ns() - start
+        draw_list.sort(key=lambda item: (item[0], item[1], item[2]))
 
-    if not draw_list:
-        return
-
-    start = time.perf_counter_ns()
-    instances = np.array(
-        [entry[3:] for entry in draw_list],
-        dtype="float32"
-    )
-    timings[2] = time.perf_counter_ns() - start
-#    print(f"{[timing / 1_000_000 for timing in timings.values()]}")
-    renderer.draw_sprites(instances)
+        return np.array(
+            [entry[3:] for entry in draw_list],
+            dtype="float32"
+        ).reshape(-1, 8)
