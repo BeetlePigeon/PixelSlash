@@ -159,7 +159,7 @@ class Renderer:
         self.terrain_buffer = None
         self.terrain_vao = None
 
-        # Prevents creating an empty buffer which is explicitly not allowed by OpenGL.
+        # Prevents creating an empty buffer which is prohibited by ModernGL.
         self.terrain_instance_count = len(instances)
         if self.terrain_instance_count == 0:
             return

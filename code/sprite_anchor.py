@@ -4,7 +4,8 @@ from objects import Vec2i
 
 class SpriteAnchor(Enum):
     """
-    SpriteAnchor tells you what pixel coordinates on the image the corresponding entity's cpos is.
+    Offset in projected pixels from an entity's projected cpos to the top-left corner of its sprite, before elevation
+    adjustments.
     """
     HUMAN = Vec2i(-42, -81)     # Between feet
     FLOOR_BLOCK = Vec2i(-16, -10)       # Center of the block's top face

@@ -175,13 +175,10 @@ class StateGameplay(State):
 
     def draw(self, render_alpha):
         """
-        Center the camera on the player's rendered position, then draw sprites.
-
-        sprite_system handles depth-ordering and populating instances with sprite render positions and submits
-        the instance data to game.renderer which does a single draw call.
+        Center the camera on the player's interpolated position, calculate the camera offset, and invoke the sprite
+         system.
         """
         world = self.game.world
-        renderer = self.game.renderer
         viewport_size = self.game.display.internal_size
 
         # Get the player's position at the moment being rendered.

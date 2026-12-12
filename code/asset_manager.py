@@ -143,8 +143,9 @@ class AssetManager:
 
             metadata["size"] = (w, h)
             metadata["atlas_id"] = 0
-            # UV coordinates are normalized: (0, 0) is the bottom left corner, (1, 1) is the top right corner
-            # Hence w / atlas_width gives interpolated
+            # UV coordinates are normalized: (0, 0) is the bottom left corner, (1, 1) is the top right corner.
+            # Converts the image's top-left origin pixel coordinates to the bottom-left origin UV coordinates of
+            # its atlas region, while also normalizing the dimensions.
             metadata["uv_region"] = (x / atlas_width, 1.0 - (y + h) / atlas_height, w / atlas_width, h / atlas_height)
 
         return atlas
