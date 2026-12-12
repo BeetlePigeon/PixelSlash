@@ -9,7 +9,7 @@ from entity_manager import EntityManager
 from asset_manager import AssetManager
 from gamestate import StateGameplay
 from world import World
-from profiling.profiler import PROFILER_RESULTS_PATH, timed, write_profiler_results
+from profiling.profiler import PROFILER_RESULTS_PATH, write_profiler_results
 from area_maps import area_maps
 from renderer import Renderer
 import numpy as np
@@ -102,7 +102,7 @@ class Game:
         internal_y = max(0, min(internal_h - 1, internal_y))
         return internal_x, internal_y
 
-    @timed
+
     def draw(self, render_interpolation_factor):
         self.renderer.begin_frame()
         self.state.draw(render_interpolation_factor)

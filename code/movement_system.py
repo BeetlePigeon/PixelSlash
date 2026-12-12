@@ -2,7 +2,6 @@ from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_til
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
-from profiling.profiler import timed
 
 
 def movement_system(world):

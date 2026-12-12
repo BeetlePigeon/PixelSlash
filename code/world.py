@@ -8,7 +8,6 @@ from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, foo
 from collections import OrderedDict
 from native_wrapper import BlockerGrid
 from sprite_system import build_sprite_instances
-from profiling.profiler import timed
 
 
 class World:

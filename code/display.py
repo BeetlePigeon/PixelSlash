@@ -5,14 +5,16 @@ from constants import INTERNAL_HEIGHT, INTERNAL_WIDTH, INTERNAL_RES
 
 class Display:
     def __init__(self):
+        """Create a pygame window using an OpenGL context with a ModernGL wrapper for the context object."""
         pygame.init()
 
         self.internal_width = INTERNAL_WIDTH
         self.internal_height = INTERNAL_HEIGHT
         self.internal_size = INTERNAL_RES
 
-        self.scale = 1
-        self.window_size = (int(self.internal_width * self.scale), int(self.internal_height * self.scale))
+        self.w_scale = 1
+        self.h_scale = 1
+        self.window_size = (int(self.internal_width * self.w_scale), int(self.internal_height * self.h_scale))
         self.fps_cap = 0
 
         pygame.display.gl_set_attribute(pygame.GL_CONTEXT_MAJOR_VERSION, 3)

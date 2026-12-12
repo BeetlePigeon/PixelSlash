@@ -3,6 +3,9 @@ from objects import Vec2i
 
 
 class SpriteAnchor(Enum):
+    """
+    SpriteAnchor tells you what pixel coordinates on the image the corresponding entity's cpos is.
+    """
     HUMAN = Vec2i(-42, -81)     # Between feet
     FLOOR_BLOCK = Vec2i(-16, -10)       # Center of the block's top face
     CHEST = Vec2i(-16, -23)     # Middle area of the bottom of the chest

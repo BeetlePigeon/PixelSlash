@@ -1,8 +1,6 @@
 from objects import Vec2i
 from coordinates import world_to_projected
 import numpy as np
-from profiling.profiler import timed
-import time
 
 
 def interpolate_cpos(prev, curr, alpha):
@@ -29,12 +27,15 @@ def interpolate_cpos(prev, curr, alpha):
         round(prev.y + (curr.y - prev.y) * alpha),
     )
 
-@timed
+
 def sprite_system(world, renderer, render_alpha):
     """
-    Prepares and renders depth-sorted non-terrain sprites.
-    Terrain sprite instances are built just once during map creation since they are static.
+    Renders static terrain first.
+    Then prepares and renders depth-sorted non-terrain sprites.
+    Terrain sprite instances are built just once during map creation since they are static so they don't need to be
+     prepared each frame.
     """
+    renderer.draw_terrain()
     instances = build_sprite_instances(world, world.sprite, render_alpha)
     renderer.draw_sprites(instances)
 

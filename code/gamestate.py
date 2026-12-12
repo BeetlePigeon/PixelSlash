@@ -198,8 +198,5 @@ class StateGameplay(State):
         camera_offset = (viewport_size.x // 2 - camera_x, viewport_size.y // 2 - camera_y)
         world.game.renderer.set_camera_offset(camera_offset)
 
-        # Render static terrain first.
-        renderer.draw_terrain()
-
-        # Render depth-sorted non-terrain sprites.
+        # Render static terrain and then depth-sorted non-terrain sprites.
         sprite_system(world, self.game.renderer, render_alpha)

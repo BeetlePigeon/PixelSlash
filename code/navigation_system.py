@@ -2,7 +2,6 @@ from objects import Vec2i
 from support import tile_from_cpos, tile_center, chebyshev_distance
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range
 from a_star import bounded_a_star, multigoal_a_star
-from profiling.profiler import timed
 
 
 # Navigation parameters
