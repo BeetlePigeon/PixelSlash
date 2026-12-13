@@ -12,7 +12,6 @@ from world import World
 from profiling.profiler import PROFILER_RESULTS_PATH, write_profiler_results
 from area_maps import area_maps
 from renderer import Renderer
-import numpy as np
 
 
 class Game:

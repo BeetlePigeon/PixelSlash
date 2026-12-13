@@ -52,7 +52,6 @@ class Renderer:
                 (self.instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
             ]
         )
-
         self.present_vao = ctx.vertex_array(
             self.present_program,
             [
@@ -71,6 +70,14 @@ class Renderer:
         # Configure color blending when BLEND is enabled:
         # result = source * source_alpha + destination * (1 - source_alpha)
         ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+
+        # UI related rendering
+        self.ui_texture = ctx.texture(render_size, 4)
+        self.ui_texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
+
+        # Debug related rendering
+        self.debug_texture = ctx.texture(render_size, 4)
+        self.debug_texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
 
     def load_atlas(self, surface):
@@ -183,6 +190,18 @@ class Renderer:
             return
         self.atlas.use(location=0)
         self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
+
+
+    def draw_debug(self, surface):
+        self.debug_texture.write(pygame.image.tobytes(surface, "RGBA", True))
+        self.debug_texture.use(location=0)
+        self.present_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4)
+
+
+    def draw_ui(self, surface):
+        self.ui_texture.write(pygame.image.tobytes(surface, "RGBA", True))
+        self.ui_texture.use(location=0)
+        self.present_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4)
 
 
     def create_sprite_program(self):
@@ -308,7 +327,7 @@ class Renderer:
 
             void main()
             {
-                frag_color = vec4(texture(scene, uv).rgb, 1.0);
+                frag_color = texture(scene, uv);
             }
             """
         )

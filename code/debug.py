@@ -10,6 +10,10 @@ class Debug:
         self.game = game
         font_path = Path(__file__).resolve().parent.parent
         self.label_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 16)
+        self.debug_font = pygame.font.Font(None, 18)
+
+        render_size = self.game.display.internal_size
+        self.debug_surface = pygame.Surface((render_size.x, render_size.y), pygame.SRCALPHA)
 
 
     def process_debug_inputs(self, input_state):
@@ -42,14 +46,12 @@ class Debug:
                 self.game.world.delete_entity(actor)
 
 
-    def draw_debug_items(self, world, surface):
-        surface = self.game.display.render_surface
-        viewport_size = Vec2i(*surface.get_size())
+    def update_debug_surface(self):
+#        self.draw_waypoint_tiles(world, surface, viewport_size)
+#        self.draw_goal_tiles(world, surface, viewport_size)
+#        self.draw_actor_canonical_positions(world, surface, viewport_size)
 
-        self.draw_waypoint_tiles(world, surface, viewport_size)
-        self.draw_goal_tiles(world, surface, viewport_size)
-        self.draw_actor_canonical_positions(world, surface, viewport_size)
-
+        self.debug_surface.fill((0, 0, 0, 0))
         self.draw_pause_label()
         self.draw_profiler_overlay()
 
@@ -96,7 +98,7 @@ class Debug:
             text_box_pos = (560, 20)
             text_surface = self.label_font.render("Paused", False, "white", "black")
             text_box_rect = text_surface.get_rect(midleft=text_box_pos)
-            self.game.display.render_surface.blit(text_surface, text_box_rect)
+            self.debug_surface.blit(text_surface, text_box_rect)
 
 
     def draw_profiler_overlay(self):
@@ -116,6 +118,6 @@ class Debug:
         y = 4
 
         for line in lines:
-            text_surface = self.game.display.debug_font.render(line, False, "white")
-            self.game.display.render_surface.blit(text_surface, (4, y))
+            text_surface = self.debug_font.render(line, False, "white")
+            self.debug_surface.blit(text_surface, (4, y))
             y += 14
