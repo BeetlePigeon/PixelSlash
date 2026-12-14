@@ -1,7 +1,7 @@
 import pygame
 from objects import Vec2i
 from support import tile_from_cpos
-from coordinates import world_to_screen, screen_to_world
+from coordinates import world_to_projected, world_to_screen, screen_to_world
 from pathlib import Path
 
 
@@ -47,23 +47,20 @@ class Debug:
 
 
     def update_debug_surface(self):
-#        self.draw_waypoint_tiles(world, surface, viewport_size)
-#        self.draw_goal_tiles(world, surface, viewport_size)
-#        self.draw_actor_canonical_positions(world, surface, viewport_size)
-
         self.debug_surface.fill((0, 0, 0, 0))
+
+        self.draw_waypoint_tiles(self.game.world,
+                                 self.game.world.world_camera.position, self.game.display.internal_size)
+        self.draw_goal_tiles(self.game.world,
+                             self.game.world.world_camera.position, self.game.display.internal_size)
+        self.draw_actor_canonical_positions(self.game.world,
+                                            self.game.world.world_camera.position, self.game.display.internal_size)
+
         self.draw_pause_label()
         self.draw_profiler_overlay()
 
 
-    def draw_actor_canonical_positions(self, world, surface, viewport_size):
-        for actor in world.actor:
-            cpos = world.transform[actor].cpos
-            screen_pos = world_to_screen(cpos, self.game.world.world_camera.position, viewport_size)
-            pygame.draw.circle(surface, "red", (screen_pos.x, screen_pos.y), 2)
-
-
-    def draw_waypoint_tiles(self, world, surface, viewport_size):
+    def draw_waypoint_tiles(self, world, camera_pos, viewport_size):
         sprite_data = self.game.asset_manager.image_metadata["waypoint_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
@@ -71,26 +68,33 @@ class Debug:
             waypoints = world.navigation[actor].waypoints
             if waypoints:
                 for waypoint in waypoints:
-                    screen_pos = world_to_screen(waypoint, world.world_camera.position, viewport_size)
+                    screen_pos = world_to_screen(waypoint, camera_pos, viewport_size)
                     draw_pos = (
                         screen_pos.x + sprite_offset.x,
                         screen_pos.y + sprite_offset.y,
                     )
-                    surface.blit(image, draw_pos)
+                    self.debug_surface.blit(image, draw_pos)
 
 
-    def draw_goal_tiles(self, world, surface, viewport_size):
+    def draw_goal_tiles(self, world, camera_pos, viewport_size):
         sprite_data = self.game.asset_manager.image_metadata["goal_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
         for actor, nav in world.navigation.items():
             if nav.goal_tile_center:
-                screen_pos = world_to_screen(nav.goal_tile_center, self.game.world.world_camera.position, viewport_size)
+                screen_pos = world_to_screen(nav.goal_tile_center, camera_pos, viewport_size)
                 draw_pos = (
                     screen_pos.x + sprite_offset.x,
                     screen_pos.y + sprite_offset.y,
                 )
-                surface.blit(image, draw_pos)
+                self.debug_surface.blit(image, draw_pos)
+
+
+    def draw_actor_canonical_positions(self, world, camera_pos, viewport_size):
+        for actor in world.actor:
+            cpos = world.transform[actor].cpos
+            screen_pos = world_to_screen(cpos, camera_pos, viewport_size)
+            pygame.draw.circle(self.debug_surface, "red", (screen_pos.x, screen_pos.y), 2)
 
 
     def draw_pause_label(self):

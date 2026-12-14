@@ -198,9 +198,10 @@ class StateGameplay(State):
         # Render static terrain and then depth-sorted non-terrain sprites.
         sprite_system(world, self.game.renderer, render_alpha)
 
-        # Render debug visuals and UI
-        self.debug.update_debug_surface()
-        self.game.renderer.draw_debug(self.debug.debug_surface)
+        # Render debug visuals and UI.
+        if self.game.debug_mode:
+            self.debug.update_debug_surface()
+            self.game.renderer.draw_debug(self.debug.debug_surface)
         if self.ui.player_text_panel_open:
             self.ui.update_ui_surface()
             self.game.renderer.draw_ui(self.ui.ui_surface)

@@ -137,10 +137,8 @@ class Renderer:
         """Sets the screen framebuffer as the output framebuffer."""
         self.ctx.screen.use()   # Set the window framebuffer as the output framebuffer.
         self.ctx.viewport = (0, 0, *self.ctx.screen.size)   # Context's screen.size is the game display's scaled size.
-        self.ctx.disable(moderngl.BLEND)  # Technically the context's blend function uses source: (alpha) and
-        # destination: (1 - alpha) and the presentation fragment shader outputs alpha = 1.0, so the source overwrites
-        # the destination with fully opaque pixels anyway: source * 1 + destination * 0.
-        # Disabling blending expresses intent and may avoid doing unnecessary blending work.
+        self.ctx.disable(moderngl.BLEND)  # Disable blending because the scene should overwrite the window framebuffer,
+        # not blend with its contents.
 
         # Bind our scene texture to texture unit 0 and render our scene texture to our window framebuffer.
         self.scene_texture.use(location=0)
