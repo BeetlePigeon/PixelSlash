@@ -52,10 +52,10 @@ class Harness:
         self.frame_timings = []
 
 
-    def run(self, simulated_fps=60, num_ticks=99999, visualize=True):
+    def run(self, num_ticks=99999, visualize=True, debug=True, simulated_tps=60):
         for _ in range(num_ticks):
             if visualize:
-                self.game.clock.tick(simulated_fps)
+                self.game.clock.tick(simulated_tps)
                 self.game.fps= self.game.clock.get_fps()
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
@@ -131,7 +131,8 @@ class Harness:
         )
 
 
-def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulated_fps=300):
+def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True,
+                 debug=True, simulated_tps=300):
     """
     Runs a test scenario, collects metrics, and outputs reports after all trials have been completed.
 
@@ -140,25 +141,21 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulat
     'num_ticks': How many ticks to let the scenario run for. Functions as a manual stopping point.
     'visualize': 'True' runs the Game.draw function so you can see the scenario run. 'False' just performs the
     simulation logic while displaying a blank screen.
-    'simulated_fps': How many simulation ticks can run each second. Note that this is an upper bound; the real number
+    'debug': Sets the value of game.debug_mode during the scenario.
+    'simulated_tps': How many simulation ticks can run each second. Note that this is an upper bound; the real number
     of ticks ran each second is hardware constrained.
     """
-#    tracer = VizTracer(log_gc=True)
-#    tracer.start()
-
     tick_timings = []
     frame_timings = []
 
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
-        harness.run(num_ticks=num_ticks, visualize=visualize, simulated_fps=simulated_fps)
+        harness.game.debug_mode = debug
+        harness.run(num_ticks=num_ticks, visualize=visualize, debug=debug, simulated_tps=simulated_tps)
         tick_timings.extend(harness.tick_timings)
         frame_timings.extend(harness.frame_timings)
 
     output_benchmark_results(tick_timings, frame_timings)
-
-#    tracer.stop()
-#    tracer.save("trace.json")
 
 
 def output_benchmark_results(tick_timings, frame_timings):
@@ -281,7 +278,7 @@ def output_benchmark_results(tick_timings, frame_timings):
 
 
 if __name__ == '__main__':
-    run_scenario(scenarios["open_chase"], num_trials=3, num_ticks=925, visualize=True, simulated_fps=0)
+    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=925, visualize=True, debug=True, simulated_tps=60)
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
         write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()

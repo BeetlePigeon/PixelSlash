@@ -1,7 +1,7 @@
 import pygame
 from objects import Vec2i
 from support import tile_from_cpos
-from coordinates import world_to_projected, world_to_screen, screen_to_world
+from coordinates import world_to_screen, screen_to_world
 from pathlib import Path
 
 
@@ -48,13 +48,13 @@ class Debug:
 
     def update_debug_surface(self):
         self.debug_surface.fill((0, 0, 0, 0))
+        world = self.game.world
+        camera_pos = world.world_camera.position
+        viewport_size = self.game.display.internal_size
 
-        self.draw_waypoint_tiles(self.game.world,
-                                 self.game.world.world_camera.position, self.game.display.internal_size)
-        self.draw_goal_tiles(self.game.world,
-                             self.game.world.world_camera.position, self.game.display.internal_size)
-        self.draw_actor_canonical_positions(self.game.world,
-                                            self.game.world.world_camera.position, self.game.display.internal_size)
+        self.draw_waypoint_tiles(world, camera_pos, viewport_size)
+        self.draw_goal_tiles(world, camera_pos, viewport_size)
+        self.draw_actor_canonical_positions(world, camera_pos, viewport_size)
 
         self.draw_pause_label()
         self.draw_profiler_overlay()

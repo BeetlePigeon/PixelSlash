@@ -17,7 +17,7 @@ def process_walk_controllers(world):
     """
     Gets the immediate destination ('waypoints[0]' or 'nav.goal_tile_center') for each actor with an
     enabled walk_controller and moves towards it while legal to do so and budget remains.
-    Records a block and centers the actor when the movement would enter an illegal position.
+    Records a block when the tick movement would enter an illegal position.
     Updates occupancy maps when applied movement transitions the actor into a new tile.
     """
     for actor in world.walk_controller:
@@ -63,7 +63,7 @@ def process_walk_controllers(world):
                 world.transform[actor].cpos = new_pos
                 budget -= norm(displacement)
             else:
-                # Direct line path is obstructed, mark actor blocked and recenter. Nav may start avoidance next tick.
+                # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
                 mark_walk_controller_blocked(world, actor)
                 break
 
@@ -100,15 +100,12 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 
 def mark_walk_controller_blocked(world, actor):
-    """Updates the Navigator block state and centers the blocked actor so that stationary actors are grid aligned."""
+    """Updates the Navigator block state."""
     world.navigation[actor].blocked = True
-    center_entity(world, actor)
 
 
 def center_non_moving_entities(world):
     """
-    TODO This function may be completely redundant since blocked entities are centered when they are marked - test this.
-
     Centers entities whose motion controllers are ALL disabled.
     Does NOT center entities who do not have any motion controller component.
 
