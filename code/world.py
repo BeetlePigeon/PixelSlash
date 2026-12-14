@@ -7,6 +7,8 @@ from controllers import WalkController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from collections import OrderedDict
 from native_wrapper import BlockerGrid
+from facing_directions import Facing
+from action_states import ActionState
 from sprite_system import build_sprite_instances
 
 
@@ -51,6 +53,10 @@ class World:
         # elevation: Height used to vertically offset the entity.
         #
         # cpos and prev_cpos are Vec2i objects.
+        self.facing = {}            # The direction the actor is facing.
+        # facing[eid] -> Facing.SE
+        self.action_state = {}      # The action state of the actor.
+        # action_state[eid] -> ActionState.IDLE
         self.goal = {}              # Current actor objective.
         self.footprint = {}         # The space occupying footprint of entity.
         self.ai = {}                # Controls which goals are generated for non-playable characters.
@@ -171,6 +177,7 @@ class World:
         self.actor.discard(eid)
         self.pf_requests.pop(eid, None)
         self.transform.pop(eid, None)
+        self.facing.pop(eid, None)
         self.goal.pop(eid, None)
         self.footprint.pop(eid, None)
         self.ai.pop(eid, None)
@@ -186,6 +193,8 @@ class World:
 
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
+        self.facing[eid] = Facing.S
+        self.action_state[eid] = ActionState(start_tick=self.tick)
         self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.navigation[eid] = Navigator(eid, [])
@@ -235,6 +244,8 @@ class World:
 
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
+        self.facing[eid] = Facing.S
+        self.action_state[eid] = ActionState(start_tick=self.tick)
         self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
