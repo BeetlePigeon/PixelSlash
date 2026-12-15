@@ -10,6 +10,7 @@ from clickbox_utils import get_clickbox_rect
 import pygame
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
+from animation_system import animation_system
 from debug import Debug
 from profiling import profiler
 
@@ -171,6 +172,9 @@ class StateGameplay(State):
 
         # Phase 4: Perform goal actions when in range.
         goal_resolution_system(self.game.world)
+
+        # Phase 5: Update animations for dynamic sprites.
+        animation_system(self.game.world)
 
 
     def draw(self, render_alpha):

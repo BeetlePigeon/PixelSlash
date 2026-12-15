@@ -50,6 +50,7 @@ class AssetManager:
             "anchor": SpriteAnchor.DEBUG_FLAG
         }
 
+
     def pack_images(self, images, atlas_width, padding):
         """
         Pack images into horizontal shelves. This helps the atlas to be created in a space-efficient manner.

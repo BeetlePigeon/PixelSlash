@@ -4,6 +4,7 @@ from enum import Enum, auto
 
 class Action(Enum):
     IDLE = auto()
+    ATTACK = auto()
 
 
 @dataclass
