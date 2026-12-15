@@ -161,7 +161,6 @@ class Game:
 
                 self.single_tick_step_requested = False
                 self.draw(render_interpolation_factor)
-                print(self.world.facing)
             else:
                 self.draw(1)    # Draw sprites at their current position when the simulation is paused.
 
