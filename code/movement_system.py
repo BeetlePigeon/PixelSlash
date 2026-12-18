@@ -3,7 +3,7 @@ from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupan
 from objects import Vec2i
 from constants import WORLD_UNITS
 from action_states import Action
-from facing_utils import angle_to_facing_direction, vector_to_facing_angle, interpolate_facing_angle
+from facing_utils import vector_to_facing_angle, interpolate_facing_angle
 
 
 def movement_system(world):

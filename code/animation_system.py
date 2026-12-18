@@ -10,7 +10,7 @@ animations = {
 def animation_system(world):
     """
     Assigns/updates the appropriate animation_state for the entity based on its gameplay components.
-    Actors use world.action_state and world.facing to select the appropriate sprite image.
+    Actors use world.action_state and world.facing_angle to select the appropriate sprite image.
     """
     for actor, action_state in world.action_state.items():
         sprite_data = world.sprite[actor]
