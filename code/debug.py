@@ -118,7 +118,7 @@ class Debug:
             f"Ticks: {self.game.world.tick}",
             f"In queue: {len(self.game.world.pf_requests)}",
             f"Has gtc: {gtc}",
-            f"{self.game.world.facing}",
+            f"{self.game.world.facing_angle}",
         ]
         y = 4
 

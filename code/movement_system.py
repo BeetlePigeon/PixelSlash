@@ -3,7 +3,7 @@ from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupan
 from objects import Vec2i
 from constants import WORLD_UNITS
 from action_states import Action
-from facing_directions import Facing
+from facing_utils import angle_to_facing_direction, vector_to_facing_angle, interpolate_facing_angle
 
 
 def movement_system(world):
@@ -64,7 +64,9 @@ def process_walk_controllers(world):
                     remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint) # Remove footprint from old tile
                     add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint) # Add footprint at new tile
                 world.transform[actor].cpos = new_pos
-                world.facing[actor] = Facing.face(displacement)
+                curr_angle = world.facing_angle[actor]
+                target_angle = vector_to_facing_angle(displacement)
+                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
                 world.action_state[actor].transition(Action.WALK, world.tick)
                 budget -= norm(displacement)
             else:
