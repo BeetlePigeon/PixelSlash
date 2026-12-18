@@ -23,19 +23,13 @@ class Facing(Enum):
 
 
 def interpolate_facing_angle(curr: int, new: int) -> int:
-    step = 15   # degree rotation per tick
+    step = 15
 
-    if curr < 0:
-        curr += 360
-    if new < 0:
-        new += 360
+    delta = (new - curr + 180) % 360 - 180
+    delta = max(-step, min(step, delta))
 
-    if curr < new:
-        new_angle = max(curr + step, new)
-    else:
-        new_angle = max(new + step, curr)
+    return (curr + delta + 180) % 360 - 180
 
-    return new_angle - 180
 
 def vector_to_facing_angle(direction):
     if direction.x == 0 and direction.y == 0:

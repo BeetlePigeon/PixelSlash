@@ -50,8 +50,8 @@ class World:
         #   for render interpolation. Gets updated at the start of each
         #   tick.
         # elevation: Height used to vertically offset the entity.
-        self.facing_angle = {}            # The angle the actor is facing in degrees. 0 to 360 with 45 = visually down,
-        #   90 visually downleft, 135 visually left, etc.
+        self.facing_angle = {}            # The angle the actor is facing in degrees. -180 to 180 with 45 = visually S,
+        #   90 visually SW, 135 visually W, etc.
         # facing_angle[1] -> 45          # Actor with eid 1 is facing angle 45 (facing visually south.)
         self.action_state = {}      # The action state of the actor.
         # action_state[eid] -> ActionState.IDLE
