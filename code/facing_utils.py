@@ -23,7 +23,7 @@ class Facing(Enum):
 
 
 def interpolate_facing_angle(curr: int, new: int) -> int:
-    step = 15
+    step = 20
 
     delta = (new - curr + 180) % 360 - 180
     delta = max(-step, min(step, delta))

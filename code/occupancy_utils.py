@@ -14,6 +14,23 @@ footprints = {
             Vec2i(0, 1),
             Vec2i(0, -1),
         ),
+    },
+
+    "big": {
+        "wings": (
+            Vec2i(1, 0),
+            Vec2i(-1, 0),
+            Vec2i(0, 1),
+            Vec2i(0, -1),
+            Vec2i(1, 1),
+            Vec2i(-1, 1),
+            Vec2i(1, 1),
+            Vec2i(1, -1),
+            Vec2i(2, 0),
+            Vec2i(-2, 0),
+            Vec2i(0, 2),
+            Vec2i(0, -2),
+        ),
     }
 }
 
@@ -51,6 +68,9 @@ def legal_tile(world, tile, actor_tiles, footprint):
     elif footprint == "plus":
         static_blockers = world.plus_static_blockers
         dynamic_blockers = world.plus_dynamic_blockers
+    elif footprint == "big":
+        static_blockers = world.big_static_blockers
+        dynamic_blockers = world.big_dynamic_blockers
     own_blocker = tile in actor_tiles
 
     return native_legal_tile(static_blockers, dynamic_blockers, tile.x, tile.y, own_blocker)
@@ -79,21 +99,45 @@ def update_dynamic_occupancy(world, tile: Vec2i, footprint: str, delta: int) -> 
     'footprint': Either "single" or "plus".
     'delta': Either 1 for adding occupancy or -1 for removing occupancy.
     """
-    world.single_dynamic_blockers.update_count(tile.x, tile.y, delta)
-    world.plus_dynamic_blockers.update_count(tile.x, tile.y, delta)
-
     if footprint == "single":
+        world.single_dynamic_blockers.update_count(tile.x, tile.y, delta)
+
+        world.plus_dynamic_blockers.update_count(tile.x, tile.y, delta)
         wing_offsets = footprints["plus"]["wings"]
         for wing_offset in wing_offsets:
             wing_tile = tile + wing_offset
-            # Plus cannot stand orthogonally adjacent to single
             world.plus_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+
+        world.big_dynamic_blockers.update_count(tile.x, tile.y, delta)
+        wing_offsets = footprints["big"]["wings"]
+        for wing_offset in wing_offsets:
+            wing_tile = tile + wing_offset
+            world.big_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
 
     elif footprint == "plus":
+        world.single_dynamic_blockers.update_count(tile.x, tile.y, delta)
+
+        world.plus_dynamic_blockers.update_count(tile.x, tile.y, delta)
         wing_offsets = footprints["plus"]["wings"]
         for wing_offset in wing_offsets:
             wing_tile = tile + wing_offset
-            # Single cannot stand orthogonally adjacent to plus
+            # Single cannot stand orthogonally adjacent to plus either
             world.single_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
-            # Plus cannot stand orthogonally adjacent to single
             world.plus_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+
+        world.big_dynamic_blockers.update_count(tile.x, tile.y, delta)
+        wing_offsets = footprints["big"]["wings"]
+        for wing_offset in wing_offsets:
+            wing_tile = tile + wing_offset
+            world.single_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+
+    elif footprint == "big":
+        world.single_dynamic_blockers.update_count(tile.x, tile.y, delta)
+        world.plus_dynamic_blockers.update_count(tile.x, tile.y, delta)
+        world.big_dynamic_blockers.update_count(tile.x, tile.y, delta)
+        wing_offsets = footprints["big"]["wings"]
+        for wing_offset in wing_offsets:
+            wing_tile = tile + wing_offset
+            world.single_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+            world.plus_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+            world.big_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)

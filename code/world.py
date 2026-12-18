@@ -103,6 +103,8 @@ class World:
         self.single_static_blockers = None
         self.plus_dynamic_blockers = None
         self.plus_static_blockers = None
+        self.big_dynamic_blockers = None
+        self.big_static_blockers = None
 
 
     def load_area(self, area_map):
@@ -127,8 +129,10 @@ class World:
         self.map_height = len(self.map_tile_data)
         self.single_dynamic_blockers = BlockerGrid(self.map_width, self.map_height)
         self.plus_dynamic_blockers = BlockerGrid(self.map_width, self.map_height)
+        self.big_dynamic_blockers = BlockerGrid(self.map_width, self.map_height)
         self.single_static_blockers = BlockerGrid(self.map_width, self.map_height)
         self.plus_static_blockers = BlockerGrid(self.map_width, self.map_height)
+        self.big_static_blockers = BlockerGrid(self.map_width, self.map_height)
         for y, row in enumerate(area_map):
             for x, tile_type in enumerate(row):
                 tile = Vec2i(x, y)
@@ -246,7 +250,7 @@ class World:
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.facing_angle[eid] = 45
         self.action_state[eid] = ActionState(start_tick=self.tick)
-        self.footprint[eid] = "single"
+        self.footprint[eid] = "big"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,

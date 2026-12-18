@@ -22,6 +22,9 @@ def bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds):
     elif footprint == "plus":
         static_blockers = world.plus_static_blockers
         dynamic_blockers = world.plus_dynamic_blockers
+    elif footprint == "big":
+        static_blockers = world.big_static_blockers
+        dynamic_blockers = world.big_dynamic_blockers
     native_start = python_to_native_vec(start_tile)
     native_target_tile = python_to_native_vec(target_tile)
     center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
@@ -45,6 +48,9 @@ def multigoal_a_star(world, actor, start_tile, goals, central_tile, footprint, e
     elif footprint == "plus":
         static_blockers = world.plus_static_blockers
         dynamic_blockers = world.plus_dynamic_blockers
+    elif footprint == "big":
+        static_blockers = world.big_static_blockers
+        dynamic_blockers = world.big_dynamic_blockers
     native_start = python_to_native_vec(start_tile)
     native_goals = [python_to_native_vec(goal) for goal in goals]
     native_central_tile = python_to_native_vec(central_tile)
