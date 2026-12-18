@@ -1,1 +1,11 @@
+# Pycharm
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Pixel Slash
 code/profiling/profiler_results.txt
+code/testing/benchmark_results.txt

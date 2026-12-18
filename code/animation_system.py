@@ -2,8 +2,8 @@ from action_states import Action
 
 
 animations = {
-    ("player", Action.IDLE): (4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4),
-    ("player", Action.WALK): (4, 4, 4, 4, 4, 4, 4, 4),
+    ("player", Action.IDLE): (6,) * 16,
+    ("player", Action.WALK): (5,) * 8,
 }
 
 

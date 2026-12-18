@@ -15,28 +15,27 @@ class AssetManager:
 
 
     def load_player_sheets(self):
-        self.sheet_row_to_frames(
+        self.load_sheet(
             animation_set="player",
             action=Action.IDLE,
             sheet=self.load_image("characters", "player_idle.png"),
             frame_w=61,
             frame_h=77,
-            frame_count=16,
             anchor=SpriteAnchor.PLAYER_IDLE
         )
 
-        self.sheet_row_to_frames(
+        self.load_sheet(
             animation_set="player",
             action=Action.WALK,
             sheet=self.load_image("characters", "player_walk.png"),
             frame_w=65,
             frame_h=75,
-            frame_count=8,
             anchor=SpriteAnchor.PLAYER_WALK
         )
 
 
-    def sheet_row_to_frames(self, animation_set, action, sheet, frame_w, frame_h, frame_count, anchor):
+    def load_sheet(self, animation_set, action, sheet, frame_w, frame_h, anchor):
+        frame_count = sheet.get_width() // frame_w
         for row, facing in enumerate(Facing):
             for col in range(frame_count):
                 rect = pygame.Rect(
@@ -45,7 +44,7 @@ class AssetManager:
                     frame_w,
                     frame_h
                 )
-                key = f"{animation_set}_"f"{action.action_str}_"f"{facing.direction_str}_"f"{col}"
+                key = f"{animation_set}_{action.action_str}_{facing.direction_str}_{col}"
 
                 self.image_metadata[key] = {
                     "image": sheet.subsurface(rect).copy(),
