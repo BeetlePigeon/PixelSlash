@@ -51,8 +51,6 @@ class World:
         #   for render interpolation. Gets updated at the start of each
         #   tick.
         # elevation: Height used to vertically offset the entity.
-        #
-        # cpos and prev_cpos are Vec2i objects.
         self.facing = {}            # The direction the actor is facing.
         # facing[eid] -> Facing.SE
         self.action_state = {}      # The action state of the actor.
@@ -178,6 +176,7 @@ class World:
         self.pf_requests.pop(eid, None)
         self.transform.pop(eid, None)
         self.facing.pop(eid, None)
+        self.action_state.pop(eid, None)
         self.goal.pop(eid, None)
         self.footprint.pop(eid, None)
         self.ai.pop(eid, None)

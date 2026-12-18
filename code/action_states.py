@@ -14,7 +14,7 @@ class Action(Enum):
 
 @dataclass
 class ActionState:
-    action: Action = Action.WALK
+    action: Action = Action.IDLE
     start_tick: int = 0
 
     def elapsed(self, world_tick):

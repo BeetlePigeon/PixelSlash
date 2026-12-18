@@ -14,21 +14,30 @@ class AssetManager:
         self.graphics_path = base_path / "sprites"
 
 
-    def load_player_sheet(self):
+    def load_player_sheets(self):
+        self.sheet_row_to_frames(
+            animation_set="player",
+            action=Action.IDLE,
+            sheet=self.load_image("characters", "player_idle.png"),
+            frame_w=61,
+            frame_h=77,
+            frame_count=16,
+            anchor=SpriteAnchor.PLAYER_IDLE
+        )
+
         self.sheet_row_to_frames(
             animation_set="player",
             action=Action.WALK,
-            sheet=self.load_image("characters", "char_test_sheet.png"),
+            sheet=self.load_image("characters", "player_walk.png"),
             frame_w=65,
             frame_h=75,
             frame_count=8,
-            anchor=SpriteAnchor.HUMAN
+            anchor=SpriteAnchor.PLAYER_WALK
         )
 
 
     def sheet_row_to_frames(self, animation_set, action, sheet, frame_w, frame_h, frame_count, anchor):
         for row, facing in enumerate(Facing):
-            print(f"row:{row}, facing:{facing}")
             for col in range(frame_count):
                 rect = pygame.Rect(
                     col * frame_w,
@@ -51,7 +60,7 @@ class AssetManager:
 
     def load(self):
         # Player
-        self.load_player_sheet()
+        self.load_player_sheets()
 
         # Tiles
         self.image_metadata["block"] = {

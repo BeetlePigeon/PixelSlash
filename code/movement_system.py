@@ -2,6 +2,7 @@ from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_til
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
+from action_states import Action
 from facing_directions import Facing
 
 
@@ -40,6 +41,7 @@ def process_walk_controllers(world):
                 next_waypoint = nav.goal_tile_center
                 if norm(next_waypoint - old_pos) == 0:
                     nav.goal_center_reached = True
+                    set_actor_to_idle(world, actor)
                     break
             direction = next_waypoint - old_pos
             distance = norm(direction)
@@ -61,8 +63,9 @@ def process_walk_controllers(world):
                 if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
                     remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint) # Remove footprint from old tile
                     add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint) # Add footprint at new tile
-                world.facing[actor] = Facing.face(displacement)
                 world.transform[actor].cpos = new_pos
+                world.facing[actor] = Facing.face(displacement)
+                world.action_state[actor].transition(Action.WALK, world.tick)
                 budget -= norm(displacement)
             else:
                 # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
@@ -102,8 +105,13 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 
 def mark_walk_controller_blocked(world, actor):
-    """Updates the Navigator block state."""
+    """Updates the Navigator block state and sets the actor's action state to IDLE."""
     world.navigation[actor].blocked = True
+    set_actor_to_idle(world, actor)
+
+
+def set_actor_to_idle(world, actor):
+    world.action_state[actor].transition(Action.IDLE, world.tick)
 
 
 def center_non_moving_entities(world):

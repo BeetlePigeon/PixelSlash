@@ -155,7 +155,7 @@ class StateGameplay(State):
 
 
     def update(self, input_state):
-        # Initial setup: advance the simulation and snapshot entity positions for interpolated position sprite rendering.
+        # Setup: advance the simulation and snapshot entity positions for interpolated position sprite rendering.
         self.game.world.tick += 1
         snapshot_system(self.game.world)
 
