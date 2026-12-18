@@ -174,7 +174,7 @@ class StateGameplay(State):
         goal_resolution_system(self.game.world)
 
         # Phase 5: Update animations for dynamic sprites.
-#        animation_system(self.game.world)
+        animation_system(self.game.world)
 
 
     def draw(self, render_alpha):

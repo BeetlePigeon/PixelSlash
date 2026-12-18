@@ -1,4 +1,6 @@
 import pygame
+
+import world
 from objects import Vec2i
 from support import tile_from_cpos
 from coordinates import world_to_screen, screen_to_world
@@ -118,6 +120,7 @@ class Debug:
             f"Ticks: {self.game.world.tick}",
             f"In queue: {len(self.game.world.pf_requests)}",
             f"Has gtc: {gtc}"
+            f"{self.game.world.facing}"
         ]
         y = 4
 

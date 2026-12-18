@@ -4,12 +4,17 @@ from enum import Enum, auto
 
 class Action(Enum):
     IDLE = auto()
+    WALK = auto()
     ATTACK = auto()
+
+    @property
+    def action_str(self) -> str:
+        return self.name.lower()
 
 
 @dataclass
 class ActionState:
-    action: Action = Action.IDLE
+    action: Action = Action.WALK
     start_tick: int = 0
 
     def elapsed(self, world_tick):

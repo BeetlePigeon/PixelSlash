@@ -203,7 +203,8 @@ class World:
             0: "attack",
         }
         self.sprite[eid] = {
-            "image_metadata": self.game.asset_manager.image_metadata["player"],
+            "image_metadata": self.game.asset_manager.image_metadata["player_walk_s_0"],
+            "animation_set": "player",
             "depth_offset": 0,
             "priority": RenderPriority.ACTOR,
         }
@@ -258,7 +259,8 @@ class World:
             0: "attack",
         }
         self.sprite[eid] = {
-            "image_metadata": self.game.asset_manager.image_metadata["player"],
+            "image_metadata": self.game.asset_manager.image_metadata["player_walk_s_0"],
+            "animation_set": "player",
             "depth_offset": 0,
             "priority": RenderPriority.ACTOR,
         }

@@ -1,5 +1,7 @@
 from pathlib import Path
 from sprite_anchor import SpriteAnchor
+from facing_directions import Facing
+from action_states import Action
 import pygame
 import math
 
@@ -12,6 +14,36 @@ class AssetManager:
         self.graphics_path = base_path / "sprites"
 
 
+    def load_player_sheet(self):
+        self.sheet_row_to_frames(
+            animation_set="player",
+            action=Action.WALK,
+            sheet=self.load_image("characters", "char_test_sheet.png"),
+            frame_w=65,
+            frame_h=75,
+            frame_count=8,
+            anchor=SpriteAnchor.HUMAN
+        )
+
+
+    def sheet_row_to_frames(self, animation_set, action, sheet, frame_w, frame_h, frame_count, anchor):
+        for row, facing in enumerate(Facing):
+            print(f"row:{row}, facing:{facing}")
+            for col in range(frame_count):
+                rect = pygame.Rect(
+                    col * frame_w,
+                    row * frame_h,
+                    frame_w,
+                    frame_h
+                )
+                key = f"{animation_set}_"f"{action.action_str}_"f"{facing.direction_str}_"f"{col}"
+
+                self.image_metadata[key] = {
+                    "image": sheet.subsurface(rect).copy(),
+                    "anchor": anchor,
+                }
+
+
     def load_image(self, *path_parts):
         path = self.graphics_path.joinpath(*path_parts)
         return pygame.image.load(path)
@@ -19,10 +51,7 @@ class AssetManager:
 
     def load(self):
         # Player
-        self.image_metadata["player"] = {
-            "image": self.load_image("characters", "player.png"),
-            "anchor": SpriteAnchor.HUMAN
-        }
+        self.load_player_sheet()
 
         # Tiles
         self.image_metadata["block"] = {
