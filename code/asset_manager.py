@@ -34,6 +34,26 @@ class AssetManager:
         )
 
 
+    def load_bigboy_sheets(self):
+        self.load_sheet(
+            animation_set="enemy",
+            action=Action.IDLE,
+            sheet=self.load_image("characters", "enemy_idle.png"),
+            frame_w=178,
+            frame_h=177,
+            anchor=SpriteAnchor.ENEMY_IDLE
+        )
+
+        self.load_sheet(
+            animation_set="enemy",
+            action=Action.WALK,
+            sheet=self.load_image("characters", "enemy_walk.png"),
+            frame_w=148,
+            frame_h=183,
+            anchor=SpriteAnchor.ENEMY_WALK
+        )
+
+
     def load_sheet(self, animation_set, action, sheet, frame_w, frame_h, anchor):
         frame_count = sheet.get_width() // frame_w
         for row, facing in enumerate(Facing):
@@ -60,6 +80,9 @@ class AssetManager:
     def load(self):
         # Player
         self.load_player_sheets()
+
+        # Enemies
+        self.load_bigboy_sheets()
 
         # Tiles
         self.image_metadata["block"] = {

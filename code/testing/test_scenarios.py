@@ -5,8 +5,8 @@ def open_chase_spawns():
     tiles = []
     for y in range(1, 6):
         for x in range(1, 11):
-            spawn_x = (2 * x)
-            spawn_y = (2 * y)
+            spawn_x = 3 * x + 2
+            spawn_y = 3 * y + 1
             tiles.append(Vec2i(spawn_x, spawn_y))
     return tiles
 

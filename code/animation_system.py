@@ -4,6 +4,9 @@ from facing_utils import angle_to_facing_direction
 animations = {
     ("player", Action.IDLE): (6,) * 16,
     ("player", Action.WALK): (5,) * 8,
+
+    ("enemy", Action.IDLE): (5,) * 16,
+    ("enemy", Action.WALK): (4,) * 12,
 }
 
 
