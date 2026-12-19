@@ -159,10 +159,15 @@ class World:
         """
         self.single_static_blockers.update_count(tile.x, tile.y, 1)
         self.plus_static_blockers.update_count(tile.x, tile.y, 1)
+        self.big_static_blockers.update_count(tile.x, tile.y, 1)
         for wing_offset in footprints["plus"]["wings"]:
             plus_tile = tile + wing_offset
             if self.plus_static_blockers.in_map_bounds(plus_tile.x, plus_tile.y):
                 self.plus_static_blockers.update_count(plus_tile.x, plus_tile.y, 1)
+        for wing_offset in footprints["big"]["wings"]:
+            big_tile = tile + wing_offset
+            if self.big_static_blockers.in_map_bounds(big_tile.x, big_tile.y):
+                self.big_static_blockers.update_count(big_tile.x, big_tile.y, 1)
 
 
     def delete_entity(self, eid):

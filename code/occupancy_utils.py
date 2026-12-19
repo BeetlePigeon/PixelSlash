@@ -24,7 +24,7 @@ footprints = {
             Vec2i(0, -1),
             Vec2i(1, 1),
             Vec2i(-1, 1),
-            Vec2i(1, 1),
+            Vec2i(-1, -1),
             Vec2i(1, -1),
             Vec2i(2, 0),
             Vec2i(-2, 0),
@@ -129,7 +129,7 @@ def update_dynamic_occupancy(world, tile: Vec2i, footprint: str, delta: int) -> 
         wing_offsets = footprints["big"]["wings"]
         for wing_offset in wing_offsets:
             wing_tile = tile + wing_offset
-            world.single_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
+            world.big_dynamic_blockers.update_count(wing_tile.x, wing_tile.y, delta)
 
     elif footprint == "big":
         world.single_dynamic_blockers.update_count(tile.x, tile.y, delta)
