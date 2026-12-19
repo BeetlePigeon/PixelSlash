@@ -245,10 +245,36 @@ class World:
 
     def load_enemies(self, enemy_spawn_tiles):
         for tile in enemy_spawn_tiles:
-            self.spawn_enemy(tile)
+            self.spawn_small_enemy(tile)
 
 
-    def spawn_enemy(self, spawn_tile):
+    def spawn_small_enemy(self, spawn_tile):
+        eid = self.entity_manager.create()
+
+        self.actor.add(eid)
+        self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
+        self.facing_angle[eid] = 45
+        self.action_state[eid] = ActionState(start_tick=self.tick)
+        self.footprint[eid] = "plus"
+        add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
+        self.ai[eid] = {
+            "last_think": 0,
+            "think_cooldown": 5,
+        }
+        self.navigation[eid] = Navigator(eid, [])
+        self.walk_controller[eid] = WalkController(speed=80)
+        self.skills[eid] = {
+            0: "attack",
+        }
+        self.sprite[eid] = {
+            "image_metadata": self.game.asset_manager.image_metadata["small_enemy_idle_s_0"],
+            "animation_set": "small_enemy",
+            "depth_offset": 0,
+            "priority": RenderPriority.ACTOR,
+        }
+
+
+    def spawn_big_enemy(self, spawn_tile):
         eid = self.entity_manager.create()
 
         self.actor.add(eid)
@@ -267,8 +293,8 @@ class World:
             0: "attack",
         }
         self.sprite[eid] = {
-            "image_metadata": self.game.asset_manager.image_metadata["enemy_idle_s_0"],
-            "animation_set": "enemy",
+            "image_metadata": self.game.asset_manager.image_metadata["big_enemy_idle_s_0"],
+            "animation_set": "big_enemy",
             "depth_offset": 0,
             "priority": RenderPriority.ACTOR,
         }

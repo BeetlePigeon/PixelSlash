@@ -167,7 +167,7 @@ class Game:
 
 if __name__ == '__main__':
     game = Game()
-    game.world.load_area(area_maps["open_map"])
+    game.world.load_area(area_maps["obstacle_map"])
     game.run()
     pygame.quit()
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:

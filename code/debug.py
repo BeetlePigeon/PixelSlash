@@ -26,17 +26,26 @@ class Debug:
                     self.game.sim_paused = not self.game.sim_paused
                 if key == pygame.K_o and self.game.sim_paused:
                     self.game.single_tick_step_requested = True
-                if key == pygame.K_SPACE:
-                    self.debug_spawn_enemy(input_state.mouse_pos)
+                if key == pygame.K_f:
+                    self.debug_spawn_small_enemy(input_state.mouse_pos)
+                if key == pygame.K_g:
+                    self.debug_spawn_big_enemy(input_state.mouse_pos)
                 if key == pygame.K_d:
                     self.kill_all_enemies()
 
 
-    def debug_spawn_enemy(self, mouse_pos):
+    def debug_spawn_small_enemy(self, mouse_pos):
         mouse_vec = Vec2i(mouse_pos[0], mouse_pos[1])
         mouse_world_pos = screen_to_world(mouse_vec, self.game.world.world_camera.position, self.game.display.internal_size)
         spawn_tile = tile_from_cpos(mouse_world_pos)
-        self.game.world.spawn_enemy(spawn_tile)
+        self.game.world.spawn_small_enemy(spawn_tile)
+
+
+    def debug_spawn_big_enemy(self, mouse_pos):
+        mouse_vec = Vec2i(mouse_pos[0], mouse_pos[1])
+        mouse_world_pos = screen_to_world(mouse_vec, self.game.world.world_camera.position, self.game.display.internal_size)
+        spawn_tile = tile_from_cpos(mouse_world_pos)
+        self.game.world.spawn_big_enemy(spawn_tile)
 
 
     def kill_all_enemies(self):

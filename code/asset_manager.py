@@ -1,9 +1,22 @@
 from pathlib import Path
-from sprite_anchor import SpriteAnchor
 from facing_utils import Facing
 from action_states import Action
+from sprite_anchor import SpriteAnchor
+from objects import Vec2i
 import pygame
 import math
+
+
+eight_way_dirs = [
+    Facing.S,
+    Facing.SW,
+    Facing.W,
+    Facing.NW,
+    Facing.N,
+    Facing.NE,
+    Facing.E,
+    Facing.SE
+]
 
 
 class AssetManager:
@@ -13,14 +26,25 @@ class AssetManager:
         base_path = Path(__file__).resolve().parent.parent
         self.graphics_path = base_path / "sprites"
 
+        self.animation_timings = {
+            ("player", Action.IDLE): (3,) * 16,
+            ("player", Action.WALK): (5,) * 8,
+
+            ("small_enemy", Action.IDLE): (5,) * 10,
+            ("small_enemy", Action.WALK): (4,) * 8,
+
+            ("big_enemy", Action.IDLE): (4,) * 8,
+            ("big_enemy", Action.WALK): (4,) * 8,
+        }
+
 
     def load_player_sheets(self):
         self.load_sheet(
             animation_set="player",
             action=Action.IDLE,
             sheet=self.load_image("characters", "player_idle.png"),
-            frame_w=61,
-            frame_h=77,
+            frames=16,
+            directions=eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_IDLE
         )
 
@@ -28,36 +52,57 @@ class AssetManager:
             animation_set="player",
             action=Action.WALK,
             sheet=self.load_image("characters", "player_walk.png"),
-            frame_w=65,
-            frame_h=75,
+            frames=8,
+            directions=eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_WALK
         )
 
 
-    def load_bigboy_sheets(self):
+    def load_small_enemy_sheets(self):
         self.load_sheet(
-            animation_set="enemy",
+            animation_set="small_enemy",
             action=Action.IDLE,
-            sheet=self.load_image("characters", "enemy_idle.png"),
-            frame_w=178,
-            frame_h=177,
-            anchor=SpriteAnchor.ENEMY_IDLE
+            sheet=self.load_image("characters", "small_enemy_idle.png"),
+            frames=10,
+            directions=eight_way_dirs,
+            anchor=SpriteAnchor.SMALL_ENEMY_IDLE
         )
 
         self.load_sheet(
-            animation_set="enemy",
+            animation_set="small_enemy",
             action=Action.WALK,
-            sheet=self.load_image("characters", "enemy_walk.png"),
-            frame_w=148,
-            frame_h=183,
-            anchor=SpriteAnchor.ENEMY_WALK
+            sheet=self.load_image("characters", "small_enemy_walk.png"),
+            frames=8,
+            directions=eight_way_dirs,
+            anchor=SpriteAnchor.SMALL_ENEMY_WALK
         )
 
 
-    def load_sheet(self, animation_set, action, sheet, frame_w, frame_h, anchor):
-        frame_count = sheet.get_width() // frame_w
-        for row, facing in enumerate(Facing):
-            for col in range(frame_count):
+    def load_big_enemy_sheets(self):
+        self.load_sheet(
+            animation_set="big_enemy",
+            action=Action.IDLE,
+            sheet=self.load_image("characters", "big_enemy_idle.png"),
+            frames=8,
+            directions=eight_way_dirs,
+            anchor=SpriteAnchor.BIG_ENEMY_IDLE
+        )
+
+        self.load_sheet(
+            animation_set="big_enemy",
+            action=Action.WALK,
+            sheet=self.load_image("characters", "big_enemy_walk.png"),
+            frames=8,
+            directions=eight_way_dirs,
+            anchor=SpriteAnchor.BIG_ENEMY_WALK
+        )
+
+
+    def load_sheet(self, animation_set, action, sheet, frames, directions, anchor):
+        frame_w = sheet.get_width() / frames
+        frame_h = sheet.get_height() / len(directions)
+        for row, facing in enumerate(directions):
+            for col in range(frames):
                 rect = pygame.Rect(
                     col * frame_w,
                     row * frame_h,
@@ -82,7 +127,8 @@ class AssetManager:
         self.load_player_sheets()
 
         # Enemies
-        self.load_bigboy_sheets()
+        self.load_small_enemy_sheets()
+        self.load_big_enemy_sheets()
 
         # Tiles
         self.image_metadata["block"] = {
@@ -210,3 +256,8 @@ class AssetManager:
             metadata["uv_region"] = (x / atlas_width, 1.0 - (y + h) / atlas_height, w / atlas_width, h / atlas_height)
 
         return atlas
+
+
+SPRITE_ANCHORS = {
+
+}
