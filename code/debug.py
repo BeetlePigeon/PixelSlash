@@ -1,6 +1,7 @@
 import pygame
 from objects import Vec2i
 from support import tile_from_cpos
+from native_wrapper import native_legal_tile
 from coordinates import world_to_screen, screen_to_world
 from pathlib import Path
 

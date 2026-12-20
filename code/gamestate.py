@@ -43,7 +43,6 @@ class StateGameplay(State):
         super().__init__(game)
         self.ui = GameplayUI(game)
         self.debug = Debug(game)
-
         profiler.game_state_object = self   # For profiling performance, don't remove this
 
 
@@ -85,19 +84,14 @@ class StateGameplay(State):
 
 
     def handle_key_press(self, key, mouse_pos, shift_held):
-        """
-        For now, key presses are only used for typing in the debug console.
-
-        Later, they may be used for additional skill bindings.
-        """
         if self.mouse_over_ui(mouse_pos, key):
             return
 
         if self.ui.player_text_panel_open:
             if key == pygame.K_RETURN:
-                self.enter_message()
+                self.ui.input_message()
             elif key == pygame.K_ESCAPE:
-                self.cancel_message()
+                self.ui.clear_message_entry()
             elif key == pygame.K_BACKSPACE:
                 if self.ui.player_message:
                     self.ui.player_message.pop()
@@ -115,28 +109,10 @@ class StateGameplay(State):
         consumed = False
         for widget in self.ui.widgets:
             if widget.collidepoint(screen_pos):
-                consumed = self.handle_ui_interaction(widget, button)
+                consumed = self.ui.handle_ui_interaction(widget, button)
                 if consumed:
                     break
         return consumed
-
-
-    def handle_ui_interaction(self, widget, button):
-        return False
-
-
-    def enter_message(self):
-        command = "".join(self.ui.player_message)
-        if command == "~" and self.game.developer_mode:
-            self.game.debug_mode = not self.game.debug_mode
-
-        self.ui.player_message = []
-        self.ui.player_text_panel_open = False
-
-
-    def cancel_message(self):
-        self.ui.player_message = []
-        self.ui.player_text_panel_open = False
 
 
     def get_hovered_target(self, mouse_pos):
@@ -206,6 +182,4 @@ class StateGameplay(State):
         if self.game.debug_mode:
             self.debug.update_debug_surface()
             self.game.renderer.draw_debug(self.debug.debug_surface)
-        if self.ui.player_text_panel_open:
-            self.ui.update_ui_surface()
-            self.game.renderer.draw_ui(self.ui.ui_surface)
+        self.ui.update_ui_surface()

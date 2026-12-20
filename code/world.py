@@ -249,8 +249,13 @@ class World:
 
 
     def spawn_small_enemy(self, spawn_tile):
-        eid = self.entity_manager.create()
+        if not self.plus_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
+            if self.game.debug_mode:
+                self.game.state.ui.output_message(
+                    f"Can not spawn small_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
+            return
 
+        eid = self.entity_manager.create()
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.facing_angle[eid] = 45
@@ -275,6 +280,11 @@ class World:
 
 
     def spawn_big_enemy(self, spawn_tile):
+        if not self.big_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
+            if self.game.debug_mode:
+                self.game.state.ui.output_message(
+                    f"Can not spawn big_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
+            return
         eid = self.entity_manager.create()
 
         self.actor.add(eid)

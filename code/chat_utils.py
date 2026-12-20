@@ -1,4 +1,6 @@
 import pygame
+
+
 char_set = {
     pygame.K_0: ["0", ")"],
     pygame.K_1: ["1", "!"],

@@ -8,21 +8,79 @@ class GameplayUI:
         self.widgets = []
         self.player_message = []
         self.player_text_panel_open = False
+        self.console_messages = []
+
+        self.console_message_duration = 600  # 10 seconds... like a bad amount of time.
 
         render_size = self.game.display.internal_size
         self.ui_surface = pygame.Surface((render_size.x, render_size.y), pygame.SRCALPHA)
 
         font_path = Path(__file__).resolve().parent.parent
-        self.player_message_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 26)
+        self.player_message_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 18)
+
+
+    def handle_ui_interaction(self, widget, button):
+        """Handles the response to clicking on a UI widget. Placeholder - currently does nothing."""
+        return False
+
+
+    def input_message(self):
+        """
+        Outputs the player message to the console and handles any developer commands the message contains, then
+        closes the player message entry box and clears its contents.
+        """
+        message = "".join(self.player_message)
+        if message:
+            self.output_message(message)
+            self.handle_message_command(message)
+        self.clear_message_entry()
+
+
+    def output_message(self, message):
+        self.console_messages.append((message, self.game.world.tick))
+
+
+    def handle_message_command(self, message):
+        if not self.game.developer_mode:
+            return
+
+        if message == "~":
+            self.game.debug_mode = not self.game.debug_mode
+
+
+    def clear_message_entry(self):
+        self.player_message = []
+        self.player_text_panel_open = False
 
 
     def update_ui_surface(self):
-        self.ui_surface.fill((0, 0, 0, 0))
-        text_box_pos = (320, 440)
-        text_surface = self.player_message_font.render("".join(self.player_message), False, "white", "black")
-        text_box_rect = text_surface.get_rect(midleft=text_box_pos)
-        self.ui_surface.blit(text_surface, text_box_rect)
+        if not self.console_messages and not self.player_text_panel_open:
+            return
 
-        pre_surf = self.player_message_font.render(":", False, "white", "black")
-        pre_rect = pre_surf.get_rect(midright=text_box_pos)
-        self.ui_surface.blit(pre_surf, pre_rect)
+        self.ui_surface.fill((0, 0, 0, 0))
+
+        for (message, tick) in self.console_messages:
+            if self.game.world.tick - tick >= self.console_message_duration:
+                self.console_messages.pop(0)
+
+        for index, (message, tick) in enumerate(self.console_messages):
+            player_name_pos = (60, 20 + index * 22)
+            player_name_surface = self.player_message_font.render("Player:", False, "brown", "black")
+            player_name_rect = player_name_surface.get_rect(midright=player_name_pos)
+            self.ui_surface.blit(player_name_surface, player_name_rect)
+
+            message_pos = (60, 20 + index * 22)
+            message_surface = self.player_message_font.render("".join(message), False, "white", "black")
+            message_rect = message_surface.get_rect(midleft=message_pos)
+            self.ui_surface.blit(message_surface, message_rect)
+
+        if self.player_text_panel_open:
+            text_box_pos = (320, 440)
+            if len(self.player_message) > 0:
+                text_surface = self.player_message_font.render("".join(self.player_message), False, "white", "black")
+                text_box_rect = text_surface.get_rect(center=text_box_pos)
+            else:
+                text_surface = self.player_message_font.render(" ", False, "white", "black")
+                text_box_rect = text_surface.get_rect(center=text_box_pos)
+            self.ui_surface.blit(text_surface, text_box_rect)
+        self.game.renderer.draw_ui(self.ui_surface)
