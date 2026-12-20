@@ -22,8 +22,13 @@ class AnimationClip:
     """Specifies the number of ticks each frame of an animation sequence should play."""
     def __init__(self, frame_timings: tuple[int, ...]):
         self.frame_count = len(frame_timings)
-        order = tuple(range(self.frame_count))
-        self.tick_frames = tuple(index for index in order for _ in range(frame_timings[index]))
+
+        tick_frames = []
+        for index, duration in enumerate(frame_timings):
+            for _ in range(duration):
+                tick_frames.append(index)
+        self.tick_frames = tuple(tick_frames)
+
 
     def frame_index(self, elapsed: int):
         return self.tick_frames[elapsed % len(self.tick_frames)]
@@ -103,8 +108,7 @@ class AssetManager:
             action=Action.IDLE,
             sheet=self.load_image("characters", "big_enemy_idle.png"),
             directions=eight_way_dirs,
-            anchor=SpriteAnchor.BIG_ENEMY_IDLE,
-            reverse_loop=True
+            anchor=SpriteAnchor.BIG_ENEMY_IDLE
         )
 
         self.load_sheet(
@@ -116,7 +120,7 @@ class AssetManager:
         )
 
 
-    def load_sheet(self, animation_set, action, sheet, directions, anchor, reverse_loop=False):
+    def load_sheet(self, animation_set, action, sheet, directions, anchor):
         """
         Processes a sprite sheet to associate each frame of each facing direction of each animation with its key and
         sprite anchor and stores these in AssetManager.image_metadata dict.
@@ -124,13 +128,12 @@ class AssetManager:
         """
         frames = self.animation_clips[animation_set, action].frame_count
 
-        frame_w = sheet.get_width() / frames
-        frame_h = sheet.get_height() / len(directions)
+        # Catch incorrectly built sprite sheets
+        assert sheet.get_width() % frames == 0
+        assert sheet.get_height() % len(directions) == 0
 
-        # Catch incorrectly rendered sheets
-        assert frame_w % 1 == 0
-        assert frame_h % 1 == 0
-
+        frame_w = sheet.get_width() // frames
+        frame_h = sheet.get_height() // len(directions)
         for row, facing in enumerate(directions):
             for col in range(frames):
                 rect = pygame.Rect(

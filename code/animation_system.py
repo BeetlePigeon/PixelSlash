@@ -20,4 +20,4 @@ def animation_system(world):
 
         key = f"{animation_set}_{current_action.action_str}_{facing_direction.direction_str}_{index}"
 
-        sprite_data["image_metadata"] = world.game.asset_manager.image_metadata[key]
+        sprite_data["image_metadata"] = assets.image_metadata[key]
