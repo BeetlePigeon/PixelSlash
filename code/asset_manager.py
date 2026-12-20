@@ -2,7 +2,6 @@ from pathlib import Path
 from facing_utils import Facing
 from action_states import Action
 from sprite_anchor import SpriteAnchor
-from objects import Vec2i
 import pygame
 import math
 
@@ -19,22 +18,46 @@ eight_way_dirs = [
 ]
 
 
+class AnimationClip:
+    """Specifies the number of ticks each frame of an animation sequence should play."""
+    def __init__(self, frame_timings: tuple[int, ...]):
+        self.frame_count = len(frame_timings)
+        order = tuple(range(self.frame_count))
+        self.tick_frames = tuple(index for index in order for _ in range(frame_timings[index]))
+
+    def frame_index(self, elapsed: int):
+        return self.tick_frames[elapsed % len(self.tick_frames)]
+
+
 class AssetManager:
     def __init__(self):
         self.image_metadata = {}
+        # image_metadata["player_idle_s_0"] ->
+        # {
+        #   "image": <<pygame Surf>>
+        #   "anchor": SpriteAnchor.PLAYER_IDLE
+        #   "size": (36, 64)
+        #   "atlas_id": 0,
+        #   "uv_region: (0.235, 0.250, 0.05, 0.10)
+        # }
 
         base_path = Path(__file__).resolve().parent.parent
         self.graphics_path = base_path / "sprites"
 
-        self.animation_timings = {
-            ("player", Action.IDLE): (3,) * 16,
-            ("player", Action.WALK): (5,) * 8,
+        # animation_clip example:
+        # ("player", Action.DIE): AnimationClip((2,) * 2)
+        # self.animation_clips["player, Action.IDLE].frame_count = 2
+        # self.animation_clips["player, Action.IDLE].tick_frames = (0, 0, 1, 1)
+        #   -> use frame 0 on first tick, frame 0 on second tick, frame 1 on third tick, frame 1 on fourth tick.
+        self.animation_clips = {
+            ("player", Action.IDLE): AnimationClip((3,) * 16),
+            ("player", Action.WALK): AnimationClip((5,) * 8),
 
-            ("small_enemy", Action.IDLE): (5,) * 10,
-            ("small_enemy", Action.WALK): (4,) * 8,
+            ("small_enemy", Action.IDLE): AnimationClip((5,) * 10),
+            ("small_enemy", Action.WALK): AnimationClip((4,) * 8),
 
-            ("big_enemy", Action.IDLE): (4,) * 8,
-            ("big_enemy", Action.WALK): (4,) * 8,
+            ("big_enemy", Action.IDLE): AnimationClip((5,) * 8),
+            ("big_enemy", Action.WALK): AnimationClip((4,) * 8),
         }
 
 
@@ -43,7 +66,6 @@ class AssetManager:
             animation_set="player",
             action=Action.IDLE,
             sheet=self.load_image("characters", "player_idle.png"),
-            frames=16,
             directions=eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_IDLE
         )
@@ -52,7 +74,6 @@ class AssetManager:
             animation_set="player",
             action=Action.WALK,
             sheet=self.load_image("characters", "player_walk.png"),
-            frames=8,
             directions=eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_WALK
         )
@@ -63,7 +84,6 @@ class AssetManager:
             animation_set="small_enemy",
             action=Action.IDLE,
             sheet=self.load_image("characters", "small_enemy_idle.png"),
-            frames=10,
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_IDLE
         )
@@ -72,7 +92,6 @@ class AssetManager:
             animation_set="small_enemy",
             action=Action.WALK,
             sheet=self.load_image("characters", "small_enemy_walk.png"),
-            frames=8,
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_WALK
         )
@@ -83,24 +102,35 @@ class AssetManager:
             animation_set="big_enemy",
             action=Action.IDLE,
             sheet=self.load_image("characters", "big_enemy_idle.png"),
-            frames=8,
             directions=eight_way_dirs,
-            anchor=SpriteAnchor.BIG_ENEMY_IDLE
+            anchor=SpriteAnchor.BIG_ENEMY_IDLE,
+            reverse_loop=True
         )
 
         self.load_sheet(
             animation_set="big_enemy",
             action=Action.WALK,
             sheet=self.load_image("characters", "big_enemy_walk.png"),
-            frames=8,
             directions=eight_way_dirs,
             anchor=SpriteAnchor.BIG_ENEMY_WALK
         )
 
 
-    def load_sheet(self, animation_set, action, sheet, frames, directions, anchor):
+    def load_sheet(self, animation_set, action, sheet, directions, anchor, reverse_loop=False):
+        """
+        Processes a sprite sheet to associate each frame of each facing direction of each animation with its key and
+        sprite anchor and stores these in AssetManager.image_metadata dict.
+        The other image_metadata components of the images are later built by the build_atlas function.
+        """
+        frames = self.animation_clips[animation_set, action].frame_count
+
         frame_w = sheet.get_width() / frames
         frame_h = sheet.get_height() / len(directions)
+
+        # Catch incorrectly rendered sheets
+        assert frame_w % 1 == 0
+        assert frame_h % 1 == 0
+
         for row, facing in enumerate(directions):
             for col in range(frames):
                 rect = pygame.Rect(
@@ -123,6 +153,10 @@ class AssetManager:
 
 
     def load(self):
+        """
+        Loads all the sprites used in the game and pairs them along with their metadata to their animation key in
+        image_metadata.
+        """
         # Player
         self.load_player_sheets()
 
@@ -202,6 +236,16 @@ class AssetManager:
 
 
     def build_atlas(self, max_texture_size, padding=0):
+        """
+        Builds an atlas: a pygame Surface containing a packed arrangement of every frame of every direction and
+        animation combination for every animation set in the game. Stores the relevant metadata to retrieve the sprite
+        image from this single Surface in image_metadata.
+
+        Currently only a single atlas is used for the entire game. Later, multiple atlases may be used (for example,
+        an atlas for sprites that are used throughout the game and additional atlases that have sprites only used in
+        a particular area or map). This would reduce the amount of memory used by sprites at any given time (called
+        'asset streaming'.)
+        """
         images = [(image_id, metadata["image"]) for image_id, metadata in self.image_metadata.items()]
 
         # Sort by height, tallest first.
@@ -256,8 +300,3 @@ class AssetManager:
             metadata["uv_region"] = (x / atlas_width, 1.0 - (y + h) / atlas_height, w / atlas_width, h / atlas_height)
 
         return atlas
-
-
-SPRITE_ANCHORS = {
-
-}
