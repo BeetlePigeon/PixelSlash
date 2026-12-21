@@ -1,7 +1,6 @@
 import pygame
 from objects import Vec2i
 from support import tile_from_cpos
-from native_wrapper import native_legal_tile
 from coordinates import world_to_screen, screen_to_world
 from pathlib import Path
 
@@ -15,6 +14,8 @@ class Debug:
 
         render_size = self.game.display.internal_size
         self.debug_surface = pygame.Surface((render_size.x, render_size.y), pygame.SRCALPHA)
+
+        self.display_debug_movement_visuals = True
 
 
     def process_debug_inputs(self, input_state):
@@ -62,9 +63,10 @@ class Debug:
         camera_pos = world.world_camera.position
         viewport_size = self.game.display.internal_size
 
-        self.draw_waypoint_tiles(world, camera_pos, viewport_size)
-        self.draw_goal_tiles(world, camera_pos, viewport_size)
-        self.draw_actor_canonical_positions(world, camera_pos, viewport_size)
+        if self.display_debug_movement_visuals:
+            self.draw_waypoint_tiles(world, camera_pos, viewport_size)
+            self.draw_goal_tiles(world, camera_pos, viewport_size)
+            self.draw_actor_canonical_positions(world, camera_pos, viewport_size)
 
         self.draw_pause_label()
         self.draw_profiler_overlay()
@@ -128,7 +130,6 @@ class Debug:
             f"Ticks: {self.game.world.tick}",
             f"In queue: {len(self.game.world.pf_requests)}",
             f"Has gtc: {gtc}",
-            f"{self.game.world.facing_angle}",
         ]
         y = 4
 

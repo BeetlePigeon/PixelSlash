@@ -44,8 +44,13 @@ class GameplayUI:
         if not self.game.developer_mode:
             return
 
-        if message == "~":
+        if message == "d":
             self.game.debug_mode = not self.game.debug_mode
+            self.output_message(f"Debug mode on: {self.game.debug_mode}")
+
+        elif message == "wp":
+            self.game.state.debug.display_debug_movement_visuals = not self.game.state.debug.display_debug_movement_visuals
+            self.output_message(f"Display movement debug visuals on: {self.game.state.debug.display_debug_movement_visuals}")
 
 
     def clear_message_entry(self):
@@ -59,9 +64,11 @@ class GameplayUI:
 
         self.ui_surface.fill((0, 0, 0, 0))
 
-        for (message, tick) in self.console_messages:
-            if self.game.world.tick - tick >= self.console_message_duration:
-                self.console_messages.pop(0)
+        while self.console_messages:
+            _, tick = self.console_messages[0]
+            if self.game.world.tick - tick < self.console_message_duration:
+                break
+            self.console_messages.pop(0)
 
         for index, (message, tick) in enumerate(self.console_messages):
             player_name_pos = (60, 20 + index * 22)
@@ -70,7 +77,7 @@ class GameplayUI:
             self.ui_surface.blit(player_name_surface, player_name_rect)
 
             message_pos = (60, 20 + index * 22)
-            message_surface = self.player_message_font.render("".join(message), False, "white", "black")
+            message_surface = self.player_message_font.render(message, False, "white", "black")
             message_rect = message_surface.get_rect(midleft=message_pos)
             self.ui_surface.blit(message_surface, message_rect)
 

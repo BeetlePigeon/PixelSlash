@@ -274,7 +274,7 @@ def output_benchmark_results(tick_timings, frame_timings):
 
 
 if __name__ == '__main__':
-    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=925, visualize=True, debug=False, simulated_tps=3000)
+    run_scenario(scenarios["open_chase"], num_trials=1, num_ticks=925, visualize=True, debug=False, simulated_tps=60)
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
         write_profiler_results(file, "open_chase", "Game.update_state", 2000)
     pygame.quit()

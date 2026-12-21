@@ -23,56 +23,60 @@ def process_walk_controllers(world):
     Updates occupancy maps when applied movement transitions the actor into a new tile.
     """
     for actor in world.walk_controller:
-        controller = world.walk_controller[actor]
-        if controller.enabled is False:
-            continue
-        budget = controller.speed
-        nav = world.navigation[actor]
-        waypoints = nav.waypoints
+        process_walk_controller(world, actor)
 
-        while budget > 0 and nav.goal_tile_center and not nav.blocked and (waypoints or not nav.goal_center_reached):
-            old_pos = world.transform[actor].cpos
-            if waypoints:
-                next_waypoint = waypoints[0]
-                if norm(next_waypoint - old_pos) == 0:
-                    waypoints.pop(0)
-                    continue
-            else:
-                next_waypoint = nav.goal_tile_center
-                if norm(next_waypoint - old_pos) == 0:
-                    nav.goal_center_reached = True
-                    set_actor_to_idle(world, actor)
-                    break
-            direction = next_waypoint - old_pos
-            distance = norm(direction)
-            if budget >= distance:
-                displacement = direction
-            else:
-                displacement = scale_vec_to_mag(direction, budget)
-            new_pos = old_pos + displacement
-            # If position lands on - what DDA considers - a boundary between 2 or more tiles, nudge it forward
-            # slightly so it belongs unambiguously to a single tile.
-            new_pos = nudge_past_boundary(new_pos, direction)
-            tiles_traversed = get_tiles_traversed(old_pos, new_pos)
-            footprint = world.footprint[actor]
-            center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
-            actor_tiles = {center, *wings}
-            traversed_legal = all(legal_tile(world, tile, actor_tiles, footprint) for tile in tiles_traversed)
-            if traversed_legal:
-                # Direct line path is unobstructed
-                if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
-                    remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint) # Remove footprint from old tile
-                    add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint) # Add footprint at new tile
-                world.transform[actor].cpos = new_pos
-                curr_angle = world.facing_angle[actor]
-                target_angle = vector_to_facing_angle(displacement)
-                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
-                world.action_state[actor].transition(Action.WALK, world.tick)
-                budget -= norm(displacement)
-            else:
-                # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
-                mark_walk_controller_blocked(world, actor)
-                break
+
+def process_walk_controller(world, actor):
+    controller = world.walk_controller[actor]
+    if controller.enabled is False:
+        return
+    budget = controller.speed
+    nav = world.navigation[actor]
+    waypoints = nav.waypoints
+
+    while budget > 0 and nav.goal_tile_center and not nav.blocked and (waypoints or not nav.goal_center_reached):
+        old_pos = world.transform[actor].cpos
+        if waypoints:
+            next_waypoint = waypoints[0]
+            if norm(next_waypoint - old_pos) == 0:
+                waypoints.pop(0)
+                continue
+        else:
+            next_waypoint = nav.goal_tile_center
+            if norm(next_waypoint - old_pos) == 0:
+                nav.goal_center_reached = True
+                set_actor_to_idle(world, actor)
+                return
+        direction = next_waypoint - old_pos
+        distance = norm(direction)
+        if budget >= distance:
+            displacement = direction
+        else:
+            displacement = scale_vec_to_mag(direction, budget)
+        new_pos = old_pos + displacement
+        # If position lands on - what DDA considers - a boundary between 2 or more tiles, nudge it forward
+        # slightly so it belongs unambiguously to a single tile.
+        new_pos = nudge_past_boundary(new_pos, direction)
+        tiles_traversed = get_tiles_traversed(old_pos, new_pos)
+        footprint = world.footprint[actor]
+        center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+        actor_tiles = {center, *wings}
+        traversed_legal = all(legal_tile(world, tile, actor_tiles, footprint) for tile in tiles_traversed)
+        if traversed_legal:
+            # Direct line path is unobstructed
+            if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
+                remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
+                add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+            world.transform[actor].cpos = new_pos
+            curr_angle = world.facing_angle[actor]
+            target_angle = vector_to_facing_angle(displacement)
+            world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
+            world.action_state[actor].transition(Action.WALK, world.tick)
+            budget -= norm(displacement)
+        else:
+            # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
+            mark_walk_controller_blocked(world, actor)
+            return
 
 
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:

@@ -1,7 +1,6 @@
 import pygame
 import moderngl
 import numpy as np
-from profiling.profiler import timed
 
 
 INSTANCE_STRIDE = 8 * 4  # 8 float32 values per instance
@@ -102,7 +101,7 @@ class Renderer:
         self.ctx.clear(0.0, 0.0, 0.0, 1.0)  # Completely wipe the current bound framebuffer (scene_fbo) and fill it
         # with solid black, in preparation for this frame's sprites to be drawn anew.
 
-    @timed
+
     def draw_sprites(self, instances):
         """
         Draw a depth-ordered batch of sprites using the current atlas.
@@ -182,7 +181,7 @@ class Renderer:
             ]
         )
 
-    @timed
+
     def draw_terrain(self):
         """Renders terrain instances into the scene framebuffer using atlas texture."""
         if self.terrain_instance_count == 0:
@@ -191,13 +190,12 @@ class Renderer:
         self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
 
 
-    @timed
     def draw_debug(self, surface):
         self.debug_texture.write(pygame.image.tobytes(surface, "RGBA", True))
         self.debug_texture.use(location=0)
         self.present_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4)
 
-    @timed
+
     def draw_ui(self, surface):
         self.ui_texture.write(pygame.image.tobytes(surface, "RGBA", True))
         self.ui_texture.use(location=0)

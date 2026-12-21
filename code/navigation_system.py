@@ -64,21 +64,8 @@ def navigation_system(world):
             if nav.blocked:
                 if actor not in world.pf_requests and actor != world.player:
                     world.pf_requests[actor] = world.tick
-                waypoints = generate_block_reroute_waypoints(world, actor)
-                if waypoints and waypoints != "pending":
-                    nav.waypoints = waypoints
-                    nav.blocked = False
-                    world.walk_controller[actor].enabled = True
-                    new_goal_tile_center = waypoints[-1]
-                    if new_goal_tile_center != nav.goal_tile_center:
-                        nav.goal_tile_center = new_goal_tile_center
-                        nav.goal_center_reached = False
-                    continue
-                elif waypoints == "pending":
-                    continue
-                else:
-                    nav.failed = True
-                    continue
+                try_reroute(world, nav, actor)
+                continue
 
             elif route_is_stale(world, actor):
                 nav.waypoints = []
@@ -87,6 +74,22 @@ def navigation_system(world):
                 if new_goal_tile_center != nav.goal_tile_center:
                     nav.goal_tile_center = new_goal_tile_center
                     nav.goal_center_reached = False
+
+
+def try_reroute(world, nav, actor):
+    waypoints = generate_block_reroute_waypoints(world, actor)
+    if waypoints and waypoints != "pending":
+        nav.waypoints = waypoints
+        nav.blocked = False
+        world.walk_controller[actor].enabled = True
+        new_goal_tile_center = waypoints[-1]
+        if new_goal_tile_center != nav.goal_tile_center:
+            nav.goal_tile_center = new_goal_tile_center
+            nav.goal_center_reached = False
+    elif waypoints == "pending":
+        pass
+    else:
+        nav.failed = True
 
 
 def generate_goal_tile_center(world, actor) -> Vec2i | None:
