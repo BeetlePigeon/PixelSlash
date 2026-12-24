@@ -47,7 +47,7 @@ def navigation_system(world):
         nav = world.navigation[actor]
         in_range = in_range_of_goal(world, actor)
 
-        if (nav.goal_center_reached or not nav.initial_route_planned) and in_range:
+        if nav.goal_center_reached and in_range:
             continue
 
         if nav.blocked:
@@ -67,27 +67,25 @@ def navigation_system(world):
 
         if not nav.initial_route_planned:
             nav.initial_route_planned = True
-            nav.goal_tile_center = goal_tile_center(world, actor)
-            waypoints = initial_waypoints(world, actor)
-            waypoints = smooth_waypoints(world, actor, waypoints)
-            if waypoints:
-                nav.goal_tile_center = waypoints[-1]    # Make sure the goal tile syncs to the path destination
-                nav.waypoints = waypoints
-                world.walk_controller[actor].enabled = True
-            else:
-                nav.failed = True
+            plan_initial_route(world, actor, nav)
             continue
 
         elif route_is_stale(world, actor):
-            waypoints = initial_waypoints(world, actor)
-            waypoints = smooth_waypoints(world, actor, waypoints)
-            if waypoints:
-                nav.goal_tile_center = waypoints[-1]    # Make sure the goal tile syncs to the path destination
-                nav.waypoints = waypoints
-                world.walk_controller[actor].enabled = True
-            else:
-                nav.failed = True
+            plan_initial_route(world, actor, nav)
             continue
+
+
+def plan_initial_route(world, actor, nav):
+    nav.goal_center_reached = False
+    nav.goal_tile_center = goal_tile_center(world, actor)
+    waypoints = initial_waypoints(world, actor)
+    waypoints = smooth_waypoints(world, actor, waypoints)
+    if waypoints:
+        nav.goal_tile_center = waypoints[-1]  # Make sure the goal tile syncs to the path destination
+        nav.waypoints = waypoints
+        world.walk_controller[actor].enabled = True
+    else:
+        nav.failed = True
 
 
 def realignment_waypoint(world, actor, next_waypoint):
@@ -179,9 +177,11 @@ def is_walkable(world, actor, start, end):
 
 
 def smooth_waypoints(world, actor, waypoints):
-    if len(waypoints) <= 2:
+    if len(waypoints) <= 1:
         return waypoints
 
+    curr_pos = world.transform[actor].cpos
+    waypoints = [curr_pos] + waypoints
     smoothed = []
     current_idx = 0
 

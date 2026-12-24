@@ -59,7 +59,6 @@ def process_walk_controller(world, actor):
             curr_angle = world.facing_angle[actor]
             target_angle = vector_to_facing_angle(displacement)
             world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
-            world.action_state[actor].transition(Action.WALK, world.tick)
             budget -= norm(displacement)
             if norm(next_waypoint - new_pos) == 0:
                 waypoints.pop(0)
