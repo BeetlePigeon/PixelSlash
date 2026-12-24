@@ -28,25 +28,13 @@ def process_walk_controllers(world):
 
 def process_walk_controller(world, actor):
     controller = world.walk_controller[actor]
-    if controller.enabled is False:
-        return
     budget = controller.speed
     nav = world.navigation[actor]
     waypoints = nav.waypoints
 
-    while budget > 0 and nav.goal_tile_center and not nav.blocked and (waypoints or not nav.goal_center_reached):
+    while controller.enabled and budget > 0 and waypoints and not nav.blocked:
         old_pos = world.transform[actor].cpos
-        if waypoints:
-            next_waypoint = waypoints[0]
-            if norm(next_waypoint - old_pos) == 0:
-                waypoints.pop(0)
-                continue
-        else:
-            next_waypoint = nav.goal_tile_center
-            if norm(next_waypoint - old_pos) == 0:
-                nav.goal_center_reached = True
-                set_actor_to_idle(world, actor)
-                return
+        next_waypoint = waypoints[0]
         direction = next_waypoint - old_pos
         distance = norm(direction)
         if budget >= distance:
@@ -73,6 +61,11 @@ def process_walk_controller(world, actor):
             world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
             world.action_state[actor].transition(Action.WALK, world.tick)
             budget -= norm(displacement)
+            if norm(next_waypoint - new_pos) == 0:
+                waypoints.pop(0)
+                if not waypoints:
+                    nav.goal_center_reached = True
+                    set_actor_to_idle(world, actor)
         else:
             # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
             mark_walk_controller_blocked(world, actor)
@@ -118,6 +111,7 @@ def mark_walk_controller_blocked(world, actor):
 
 
 def set_actor_to_idle(world, actor):
+    world.walk_controller[actor].enabled = False
     world.action_state[actor].transition(Action.IDLE, world.tick)
 
 

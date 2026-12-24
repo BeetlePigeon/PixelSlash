@@ -5,10 +5,10 @@ from render_priority import RenderPriority
 from navigator import Navigator
 from controllers import WalkController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
-from collections import OrderedDict
 from native_wrapper import BlockerGrid
 from action_states import ActionState
 from sprite_system import build_sprite_instances
+from skills import Skills
 
 
 class World:
@@ -202,7 +202,7 @@ class World:
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=160)
         self.skills[eid] = {
-            0: "attack",
+            0: Skills.ATTACK,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["player_idle_s_0"],
@@ -263,7 +263,7 @@ class World:
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
-            0: "attack",
+            0: Skills.ATTACK,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["small_enemy_idle_s_0"],
@@ -294,7 +294,7 @@ class World:
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
-            0: "attack",
+            0: Skills.ATTACK,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["big_enemy_idle_s_0"],
