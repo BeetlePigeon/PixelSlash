@@ -3,6 +3,7 @@ from occupancy_utils import legal_tile, get_footprint_tiles
 from support import norm, tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed, scale_vec_to_mag
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range, GoalMode
 from a_star import bounded_a_star, multigoal_a_star
+from constants import WORLD_UNITS
 
 
 # Navigation parameters
@@ -53,7 +54,7 @@ def navigation_system(world):
         if nav.blocked:
             waypoints = reroute_waypoints(world, actor)
             if waypoints:
-#                waypoints.insert(0, realignment_waypoint(world, actor, waypoints[0])) # BUGGY AS HELL AND PROB NOT EVEN NEEDED...
+                waypoints.insert(0, realignment_waypoint(world, actor, waypoints[0])) # Mitigates jitter from bumping actors
                 waypoints = smooth_waypoints(world, actor, waypoints)
                 nav.waypoints = waypoints
                 nav.blocked = False
@@ -88,12 +89,31 @@ def plan_initial_route(world, actor, nav):
         nav.failed = True
 
 
-def realignment_waypoint(world, actor, next_waypoint):
+def realignment_waypointNAH(world, actor, next_waypoint):
     curr_pos = world.transform[actor].cpos
     center = tile_center(tile_from_cpos(curr_pos))
     off_center_mag = norm(center - curr_pos)
     aligned_dir = next_waypoint - center
     return scale_vec_to_mag(aligned_dir, off_center_mag)
+
+
+def realignment_waypoint(world, actor, next_waypoint):
+    curr_pos = world.transform[actor].cpos
+    curr_tile = tile_from_cpos(curr_pos)
+    center = tile_center(curr_tile)
+
+    offset = curr_pos - center
+    direction = tile_from_cpos(next_waypoint) - curr_tile
+
+    progress = max(
+        0,
+        offset.x * direction.x,
+        offset.y * direction.y
+    )
+
+    progress = min(progress, WORLD_UNITS // 2 - 1)
+
+    return center + direction * progress
 
 
 def initial_waypoints(world, actor):

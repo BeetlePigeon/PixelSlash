@@ -109,7 +109,7 @@ def mark_walk_controller_blocked(world, actor):
     obstructed since the path is generated purely from tile connections and doesn't consider sub tile positions.
     """
     world.navigation[actor].blocked = True
-    center_entity(world, actor)
+#    center_entity(world, actor)
 
 
 def center_non_moving_entities(world):
