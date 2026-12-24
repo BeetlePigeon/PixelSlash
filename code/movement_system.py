@@ -2,7 +2,7 @@ from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_til
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
 from constants import WORLD_UNITS
-from action_states import Action
+from action_state_system import Action
 from facing_utils import vector_to_facing_angle, interpolate_facing_angle
 
 
@@ -65,7 +65,7 @@ def process_walk_controller(world, actor):
                 waypoints.pop(0)
                 if not waypoints:
                     nav.goal_center_reached = True
-                    set_actor_to_idle(world, actor)
+                    controller.enabled = False
         else:
             # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
             mark_walk_controller_blocked(world, actor)
@@ -104,15 +104,13 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 
 def mark_walk_controller_blocked(world, actor):
-    """Updates the Navigator block state and sets the actor's action state to IDLE."""
+    """
+    Updates the Navigator block state and centers the actor so that if navigation system rebuilds new waypoints
+    next tick, the actor will be guaranteed to path to the next waypoint. If the actor is off center, they may be
+    obstructed since the path is generated purely from tile connections and doesn't consider sub tile positions.
+    """
     world.navigation[actor].blocked = True
     center_entity(world, actor)
-    set_actor_to_idle(world, actor)
-
-
-def set_actor_to_idle(world, actor):
-    world.walk_controller[actor].enabled = False
-    world.action_state[actor].transition(Action.IDLE, world.tick)
 
 
 def center_non_moving_entities(world):

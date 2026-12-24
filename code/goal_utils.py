@@ -16,6 +16,23 @@ class GoalMode(Enum):
     USE_SKILL = auto()
 
 
+def set_goal(world, actor, goal):
+    """
+    Sets the goal of the actor.
+
+    Goals span a period of time and describe what the actor is trying to accomplish in the future.
+    An actor can only have one goal at a time.
+    Goals do not directly produce waypoints - navigation produces waypoints based on the actor's goal.
+
+    actor: The entity whose goal is being assigned.
+    target: Is either a world coordinate corresponding to a tile center or an actor or object.
+    mode: Is either GoalMode.WALK, GoalMode.INTERACT or GoalMode.USE_SKILL.
+    skill: The skill to be used when mode is set to GoalMode.USE_SKILL.
+    """
+    world.goal[actor] = goal
+    world.navigation[actor].reset(world)
+
+
 def in_range_of_goal(world, actor):
     """
     Determines whether the actor is in range of its goal.

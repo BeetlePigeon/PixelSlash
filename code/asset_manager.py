@@ -1,6 +1,6 @@
 from pathlib import Path
 from facing_utils import Facing
-from action_states import Action
+from action_state_system import Action
 from sprite_anchor import SpriteAnchor
 import pygame
 import math

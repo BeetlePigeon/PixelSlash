@@ -6,7 +6,7 @@ from navigator import Navigator
 from controllers import WalkController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
-from action_states import ActionState
+from action_state_system import ActionState
 from sprite_system import build_sprite_instances
 from skills import Skills
 

@@ -24,3 +24,19 @@ class ActionState:
         if action != self.action:
             self.action = action
             self.start_tick = world_tick
+
+
+def action_state_system(world):
+    for actor in world.actor:
+        if world.walk_controller[actor].enabled:
+            set_walk(world, actor)
+        else:
+            set_idle(world, actor)
+
+
+def set_walk(world, actor):
+    world.action_state[actor].transition(Action.WALK, world.tick)
+
+
+def set_idle(world, actor):
+    world.action_state[actor].transition(Action.IDLE, world.tick)

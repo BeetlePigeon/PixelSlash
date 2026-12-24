@@ -44,7 +44,7 @@ def chebyshev_distance(vec1: Vec2i, vec2: Vec2i) -> int:
     return max(abs(vec1.x - vec2.x), abs(vec1.y - vec2.y))
 
 
-def get_tiles_traversed(a: Vec2i, b: Vec2i) -> list[Vec2i]:
+def get_tiles_traversed(a: Vec2i, b: Vec2i, check_corners=False) -> list[Vec2i]:
     """
     Returns a list of tiles in tile coordinates intersected by the line from position a to b
     (not including the tile 'a' is in.)
@@ -68,6 +68,9 @@ def get_tiles_traversed(a: Vec2i, b: Vec2i) -> list[Vec2i]:
     t_next_x = (x - a.x) / dx if dx != 0 else math.inf
     t_next_y = (y - a.y) / dy if dy != 0 else math.inf
     while t_next_x <= 1 or t_next_y <= 1:
+        if check_corners and abs(dx) != abs(dy) and math.isclose(t_next_x, t_next_y, rel_tol=1e-12):
+            positions.append(curr_pos + Vec2i(sign_x * WORLD_UNITS, 0))
+            positions.append(curr_pos + Vec2i(0, sign_y * WORLD_UNITS))
         if t_next_x < t_next_y:
             curr_pos += Vec2i(sign_x * WORLD_UNITS, 0)
             positions.append(curr_pos)

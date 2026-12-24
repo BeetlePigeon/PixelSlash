@@ -2,7 +2,8 @@ from snapshot_system import snapshot_system
 from ai_system import ai_system
 from navigation_system import navigation_system
 from movement_system import movement_system
-from goal_resolution_system import set_goal, goal_resolution_system
+from goal_utils import set_goal
+from goal_resolution_system import goal_resolution_system
 from sprite_system import sprite_system, interpolate_cpos
 from objects import Vec2i
 from coordinates import world_to_projected, screen_to_world
@@ -13,6 +14,7 @@ from support import tile_center, tile_from_cpos
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from animation_system import animation_system
+from action_state_system import action_state_system
 from debug import Debug
 from profiling import profiler
 
@@ -152,7 +154,10 @@ class StateGameplay(State):
         # Phase 4: Perform goal actions when in range.
         goal_resolution_system(self.game.world)
 
-        # Phase 5: Update animations for dynamic sprites.
+        # Phase 5: Update action state based for each actor based on what they are currently doing.
+        action_state_system(self.game.world)
+
+        # Phase 6: Update animations for dynamic sprites.
         animation_system(self.game.world)
 
 

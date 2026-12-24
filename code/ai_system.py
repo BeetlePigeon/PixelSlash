@@ -1,5 +1,4 @@
-from goal_resolution_system import set_goal
-from goal_utils import Goal, GoalMode
+from goal_utils import Goal, GoalMode, set_goal
 from skills import Skills
 
 

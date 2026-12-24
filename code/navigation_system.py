@@ -1,6 +1,6 @@
 from objects import Vec2i
 from occupancy_utils import legal_tile, get_footprint_tiles
-from support import tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed
+from support import norm, tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed, scale_vec_to_mag
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range, GoalMode
 from a_star import bounded_a_star, multigoal_a_star
 
@@ -47,29 +47,58 @@ def navigation_system(world):
         nav = world.navigation[actor]
         in_range = in_range_of_goal(world, actor)
 
-        if nav.goal_center_reached and in_range:
+        if (nav.goal_center_reached or not nav.initial_route_planned) and in_range:
             continue
 
-        if not nav.initial_route_planned or route_is_stale(world, actor):
+        if nav.blocked:
+            waypoints = reroute_waypoints(world, actor)
+            if waypoints:
+#                waypoints.insert(0, realignment_waypoint(world, actor, waypoints[0])) # BUGGY AS HELL AND PROB NOT EVEN NEEDED...
+                waypoints = smooth_waypoints(world, actor, waypoints)
+                nav.waypoints = waypoints
+                nav.blocked = False
+                new_goal_tile_center = waypoints[-1]
+                if new_goal_tile_center != nav.goal_tile_center:
+                    nav.goal_tile_center = new_goal_tile_center
+                    nav.goal_center_reached = False
+            else:
+                nav.failed = True
+            continue
+
+        if not nav.initial_route_planned:
             nav.initial_route_planned = True
             nav.goal_tile_center = goal_tile_center(world, actor)
-            waypoints = goal_waypoints(world, actor)
+            waypoints = initial_waypoints(world, actor)
             waypoints = smooth_waypoints(world, actor, waypoints)
             if waypoints:
                 nav.goal_tile_center = waypoints[-1]    # Make sure the goal tile syncs to the path destination
                 nav.waypoints = waypoints
                 world.walk_controller[actor].enabled = True
-                continue
             else:
-                nav.goal_tile_center = goal_tile_center(world, actor)
                 nav.failed = True
+            continue
 
-        if nav.blocked:
-            try_reroute(world, nav, actor)
+        elif route_is_stale(world, actor):
+            waypoints = initial_waypoints(world, actor)
+            waypoints = smooth_waypoints(world, actor, waypoints)
+            if waypoints:
+                nav.goal_tile_center = waypoints[-1]    # Make sure the goal tile syncs to the path destination
+                nav.waypoints = waypoints
+                world.walk_controller[actor].enabled = True
+            else:
+                nav.failed = True
             continue
 
 
-def goal_waypoints(world, actor):
+def realignment_waypoint(world, actor, next_waypoint):
+    curr_pos = world.transform[actor].cpos
+    center = tile_center(tile_from_cpos(curr_pos))
+    off_center_mag = norm(center - curr_pos)
+    aligned_dir = next_waypoint - center
+    return scale_vec_to_mag(aligned_dir, off_center_mag)
+
+
+def initial_waypoints(world, actor):
     goal = world.goal[actor]
     current_tile = tile_from_cpos(world.transform[actor].cpos)
     footprint = world.footprint[actor]
@@ -97,21 +126,6 @@ def goal_waypoints(world, actor):
                 waypoints = avoidance_waypoints(world, actor, current_tile, target_tile, footprint)
 
     return waypoints
-
-
-def try_reroute(world, nav, actor):
-    waypoints = reroute_waypoints(world, actor)
-    if waypoints:
-        waypoints = smooth_waypoints(world, actor, waypoints)
-        nav.waypoints = waypoints
-        nav.blocked = False
-        world.walk_controller[actor].enabled = True
-        new_goal_tile_center = waypoints[-1]
-        if new_goal_tile_center != nav.goal_tile_center:
-            nav.goal_tile_center = new_goal_tile_center
-            nav.goal_center_reached = False
-    else:
-        nav.failed = True
 
 
 def reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
@@ -157,7 +171,7 @@ def reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
 
 
 def is_walkable(world, actor, start, end):
-    traversed = get_tiles_traversed(start, end)
+    traversed = get_tiles_traversed(start, end, check_corners=True)
     footprint = world.footprint[actor]
     center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
     actor_tiles = {center, *wings}
@@ -215,9 +229,8 @@ def avoidance_waypoints(world, actor, start_tile, target_tile, footprint, player
     )
     waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
     if waypoints:
-        pass
         # Avoidance waypoints don't connect to the goal tile so manually add it as the last waypoint.
-#        waypoints.append(world.navigation[actor].goal_tile_center)
+        waypoints.append(world.navigation[actor].goal_tile_center)
     return waypoints
 
 
