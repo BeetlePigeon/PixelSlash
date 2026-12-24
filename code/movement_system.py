@@ -113,6 +113,7 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 def mark_walk_controller_blocked(world, actor):
     """Updates the Navigator block state and sets the actor's action state to IDLE."""
     world.navigation[actor].blocked = True
+    center_entity(world, actor)
     set_actor_to_idle(world, actor)
 
 

@@ -1,6 +1,19 @@
 from objects import Vec2i
 from support import tile_from_cpos, chebyshev_distance
-from skills import skill_data
+from enum import Enum, auto
+
+
+class Goal:
+    def __init__(self, mode: GoalMode, target, skill=None):
+        self.mode = mode
+        self.target = target
+        self.skill = skill
+
+
+class GoalMode(Enum):
+    WALK = auto()
+    INTERACT = auto()
+    USE_SKILL = auto()
 
 
 def in_range_of_goal(world, actor):
@@ -10,14 +23,12 @@ def in_range_of_goal(world, actor):
     For other modes this means being within tile range.
     """
     goal = world.goal[actor]
-    mode = goal["mode"]
-    target = goal["target"]
 
-    if mode == "walk":
-        return world.transform[actor].cpos == target
+    if goal.mode == GoalMode.WALK:
+        return world.transform[actor].cpos == goal.target
     else:
         current_tile = tile_from_cpos(world.transform[actor].cpos)
-        target_tile = tile_from_cpos(world.transform[target].cpos)
+        target_tile = tile_from_cpos(world.transform[goal.target].cpos)
         completion_range = get_goal_completion_range(world, actor)
         if chebyshev_distance(current_tile, target_tile) <= completion_range:
             return True
@@ -41,30 +52,25 @@ def get_goal_completion_range(world, actor) -> int:
     For 'use_skill' it's determined by the skill.
     """
     goal = world.goal[actor]
-    mode = goal["mode"]
-    target = goal["target"]
-    skill = goal["skill"]
 
-    if mode == "walk":
+    if goal.mode == GoalMode.WALK:
         completion_range = 0
-    if mode == "interact":
-        completion_range = world.object_interact_range[target]
-    if mode == "use_skill":
-        completion_range = skill_data[skill]["completion_range"]
+    if goal.mode == GoalMode.INTERACT:
+        completion_range = world.object_interact_range[goal.target]
+    if goal.mode == GoalMode.USE_SKILL:
+        completion_range = goal.skill.completion_range
 
     return completion_range
 
 
 def all_tiles_in_completion_range(world, actor) -> list[Vec2i]:
     goal = world.goal[actor]
-    mode = goal["mode"]
-    target = goal["target"]
     completion_range = get_goal_completion_range(world, actor)
     tiles = []
-    if mode == "walk":
-        tiles.append(tile_from_cpos(target))
+    if goal.mode == GoalMode.WALK:
+        tiles.append(tile_from_cpos(goal.target))
     else:
-        target_tile = tile_from_cpos(world.transform[target].cpos)
+        target_tile = tile_from_cpos(world.transform[goal.target].cpos)
         for x in range(target_tile.x - completion_range, target_tile.x + completion_range + 1):
             for y in range(target_tile.y - completion_range, target_tile.y + completion_range + 1):
                 if Vec2i(x, y) == target_tile:

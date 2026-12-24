@@ -1,4 +1,6 @@
 from goal_resolution_system import set_goal
+from goal_utils import Goal, GoalMode
+from skills import Skills
 
 
 def ai_system(world):
@@ -9,5 +11,5 @@ def ai_system(world):
         goal = world.goal.get(eid, None)
         if not goal:
             ai["last_think"] = world.tick
-            target = world.player
-            set_goal(world, actor=eid, target=target, mode="use_skill", skill="attack")
+            goal = Goal(mode=GoalMode.USE_SKILL, target=world.player, skill=Skills.ATTACK)
+            set_goal(world, eid, goal)

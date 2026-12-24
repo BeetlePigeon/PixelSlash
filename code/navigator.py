@@ -21,5 +21,3 @@ class Navigator:
         self.initial_route_planned = False
         self.blocked = False
         self.failed = False
-        if self.actor in world.pf_requests:
-            del world.pf_requests[self.actor]

@@ -7,7 +7,9 @@ from sprite_system import sprite_system, interpolate_cpos
 from objects import Vec2i
 from coordinates import world_to_projected, screen_to_world
 from clickbox_utils import get_clickbox_rect
+from goal_utils import Goal, GoalMode
 import pygame
+from support import tile_center, tile_from_cpos
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from animation_system import animation_system
@@ -74,13 +76,14 @@ class StateGameplay(State):
         target = self.get_hovered_target(mouse_pos)
 
         if not target:
-            set_goal(world, actor=player, target=world_pos, mode="walk")
-
-        if target in world.object:
-            set_goal(world, actor=player, target=target, mode="interact")
-
+            target = tile_center(tile_from_cpos(world_pos))
+            goal = Goal(mode=GoalMode.WALK, target=target)
+        elif target in world.object:
+            goal = Goal(mode=GoalMode.INTERACT, target=target)
         elif target in world.actor:
-            set_goal(world, actor=player, target=target, mode="use_skill", skill=skill)
+            goal = Goal(mode=GoalMode.USE_SKILL, target=target, skill=skill)
+
+        set_goal(world, actor=player, goal=goal)
 
 
     def handle_key_press(self, key, mouse_pos, shift_held):

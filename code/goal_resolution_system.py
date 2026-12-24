@@ -1,37 +1,19 @@
-from support import tile_center, tile_from_cpos
-from goal_utils import in_range_of_goal, clear_goal
+from goal_utils import in_range_of_goal, clear_goal, GoalMode
 
 
-def set_goal(world, actor, target, mode, skill=None):
+def set_goal(world, actor, goal):
     """
     Sets the goal of the actor.
 
     Goals span a period of time and describe what the actor is trying to accomplish in the future.
     An actor can only have one goal at a time.
-    Goal does not produce waypoints. Navigation produces waypoints based on the active goal.
+    Goals do not directly produce waypoints - navigation produces waypoints based on the actor's goal.
 
-    actor: The entity whose goal is being assigned
-    target: Is either a world coordinate corresponding to a tile center or an actor or object
-    mode: Is either 'walk', 'interact' or 'use_skill'
-    skill: The skill to be used when mode is set to 'use_skill'.
+    actor: The entity whose goal is being assigned.
+    target: Is either a world coordinate corresponding to a tile center or an actor or object.
+    mode: Is either GoalMode.WALK, GoalMode.INTERACT or GoalMode.USE_SKILL.
+    skill: The skill to be used when mode is set to GoalMode.USE_SKILL.
     """
-    if mode == "walk":
-        target = tile_center(tile_from_cpos(target))    # Clicked point on ground should target its tile center
-    elif mode == "interact":
-        pass
-    else:
-        pass
-
-    goal = {
-        "mode": mode,
-        "target": target,
-        "skill": skill
-    }
-
-    curr_goal = world.goal.get(actor, None)
-    if curr_goal and goal == curr_goal:
-        return
-
     world.goal[actor] = goal
     world.navigation[actor].reset(world)
 
@@ -71,17 +53,16 @@ def attempt_goal(world, actor):
          creation), etc.
         - The target interactable is enabled, the actor has permission to use it, etc.
     """
-    actor_goal = world.goal[actor]
-    mode = actor_goal["mode"]
+    goal = world.goal[actor]
 
-    if mode == "walk":
+    if goal.mode == GoalMode.WALK:
         clear_goal(world, actor)
 
-    elif mode == "interact":
+    elif goal.mode == GoalMode.INTERACT:
         print(f"Chest opened! {world.tick}")
         clear_goal(world, actor)
 
-    elif mode == "use_skill":
+    elif goal.mode == GoalMode.USE_SKILL:
         actor_is_ai = world.ai.get(actor, False)
         if actor_is_ai:
             world.ai[actor]["last_think"] = world.tick

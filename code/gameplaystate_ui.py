@@ -1,5 +1,7 @@
 import pygame
 from pathlib import Path
+import re
+from constants import SIM_DT
 
 
 class GameplayUI:
@@ -51,6 +53,16 @@ class GameplayUI:
         elif message == "wp":
             self.game.state.debug.display_debug_movement_visuals = not self.game.state.debug.display_debug_movement_visuals
             self.output_message(f"Display movement debug visuals on: {self.game.state.debug.display_debug_movement_visuals}")
+
+        elif message.startswith("ticks"):
+            matches = re.findall(r"-?\d+", message)
+            numbers = [int(x) for x in matches]
+            if numbers:
+                if 1 <= numbers[0] <= 1000:
+                    NEW_TICKS_PER_SECOND = numbers[0]
+                    self.game.sim_dt = 1.0 / NEW_TICKS_PER_SECOND
+                    self.output_message(f"Sim now running at {NEW_TICKS_PER_SECOND} ticks per second")
+
 
 
     def clear_message_entry(self):

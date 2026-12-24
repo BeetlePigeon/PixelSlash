@@ -36,11 +36,6 @@ class World:
         self.object = set()     # World objects that can be interacted with, distinct from actors/tiles.
         self.tile = set()       # Map floor tiles.
 
-        self.last_search = 0                    # The tick the last A* path search was called.
-        self.pf_requests = OrderedDict()        # Stores 'actor': 'tick' on the tick an actor requests a pathfind.
-        # pf_requests[3] -> 510                 # Actor with eid 3 requested a pathfind on tick 510.
-        # Actors who request waypoint generation enter the queue and are processed in FIFO order.
-
         # Gameplay components
         self.transform = {}             # World position and elevation.
         # transform[eid] -> Transform
@@ -182,7 +177,6 @@ class World:
             footprint = self.footprint[eid]
             remove_dynamic_occupancy(self, tile, footprint)
         self.actor.discard(eid)
-        self.pf_requests.pop(eid, None)
         self.transform.pop(eid, None)
         self.facing_angle.pop(eid, None)
         self.action_state.pop(eid, None)

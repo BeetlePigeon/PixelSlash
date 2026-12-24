@@ -20,6 +20,7 @@ class Game:
         self.done = False
         self.clock = pygame.time.Clock()
         self.fps = 0
+        self.sim_dt = SIM_DT
         self.sim_accumulator = 0.0
         self.last_caption_update = 0
 
@@ -143,9 +144,9 @@ class Game:
                 if should_advance_single_tick:
                     ticks_to_run = 1
                 else:
-                    while self.sim_accumulator >= SIM_DT:
+                    while self.sim_accumulator >= self.sim_dt:
                         ticks_to_run += 1
-                        self.sim_accumulator -= SIM_DT
+                        self.sim_accumulator -= self.sim_dt
 
                 for _ in range(ticks_to_run):
                     tick_input = self.input_buffer.consume(input_state)
@@ -156,7 +157,7 @@ class Game:
                     render_interpolation_factor = 1
                 else:
                     # Interpolates sprite render positions.
-                    render_interpolation_factor = self.sim_accumulator / SIM_DT
+                    render_interpolation_factor = self.sim_accumulator / self.sim_dt
                     render_interpolation_factor = max(0.0, min(1.0, render_interpolation_factor))
 
                 self.single_tick_step_requested = False
