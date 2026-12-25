@@ -18,31 +18,33 @@ def movement_system(world):
 
 def process_push_controllers(world):
     for actor, controller in world.push_controller.items():
-        if world.tick - controller.tick_started >= controller.tick_duration:
-            controller.reset()
+        if not controller.enabled:
+            continue
 
-        if controller.enabled:
+        elapsed = world.tick - controller.tick_started
+        if elapsed >= controller.tick_duration:
+            controller.reset()
+            continue
+
+        if elapsed >= controller.switch_tick:
+            direction = Vec2i(-controller.direction.x, -controller.direction.y)
+            budget = controller.push_speed
+        else:
             direction = controller.direction
-            if world.tick - controller.tick_started == controller.switch_tick:
-                controller.pushing = True
-                controller.direction = Vec2i(-direction.x, -direction.y)
-            if controller.pushing:
-                budget = controller.push_speed
-            else:
-                budget = controller.pull_speed
-            old_pos = world.transform[actor].cpos
-            displacement = scale_vec_to_mag(direction, budget)
-            new_pos = old_pos + displacement
-            new_pos = nudge_past_boundary(new_pos, direction)
-            new_tile = tile_from_cpos(new_pos)
-            footprint = world.footprint[actor]
-            center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
-            actor_tiles = {center, *wings}
-            if legal_tile(world, new_tile, actor_tiles, footprint):
-                if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
-                    remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
-                    add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
-                world.transform[actor].cpos = new_pos
+            budget = controller.pull_speed
+        old_pos = world.transform[actor].cpos
+        displacement = scale_vec_to_mag(direction, budget)
+        new_pos = old_pos + displacement
+        new_pos = nudge_past_boundary(new_pos, direction)
+        new_tile = tile_from_cpos(new_pos)
+        footprint = world.footprint[actor]
+        center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+        actor_tiles = {center, *wings}
+        if legal_tile(world, new_tile, actor_tiles, footprint):
+            if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
+                remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
+                add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+            world.transform[actor].cpos = new_pos
 #                curr_angle = world.facing_angle[actor]
 #                target_angle = vector_to_facing_angle(displacement)
 #                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
@@ -154,8 +156,19 @@ def center_non_moving_entities(world):
     There is currently only one motion controller to check: walk_controller.
     When more controllers are added they need to be checked here.
     """
-    for actor in world.walk_controller:
-        if world.walk_controller[actor].enabled is False:
+    for actor in world.actor:
+        all_controllers_disabled = True
+
+        walk_controller = world.walk_controller.get(actor, None)
+        push_controller = world.push_controller.get(actor, None)
+
+        if walk_controller and walk_controller.enabled:
+            all_controllers_disabled = False
+
+        if push_controller and push_controller.enabled:
+            all_controllers_disabled = False
+
+        if all_controllers_disabled:
             center_entity(world, actor)
 
 

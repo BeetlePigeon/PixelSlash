@@ -8,17 +8,58 @@ def open_chase_spawns():
             spawn_x = 3 * x + 2
             spawn_y = 3 * y + 1
             tiles.append(Vec2i(spawn_x, spawn_y))
-    return tiles
+    return {
+        "small": tiles,
+        "big": [],
+    }
 
 
 def collapse_inward_spawns():
-    return [
-        Vec2i(5, 5),
-        Vec2i(7, 7),
-        Vec2i(5, 7),
-        Vec2i(7, 5),
-        Vec2i(5, 9),
-    ]
+    return {
+        "small": [
+            Vec2i(5, 5),
+            Vec2i(7, 7),
+            Vec2i(5, 7),
+            Vec2i(7, 5),
+            Vec2i(5, 9),
+        ],
+        "big": [],
+    }
+
+
+def chaotic_battle_spawns():
+    return {
+        "small": [
+            Vec2i(5, 5),
+            Vec2i(5, 7),
+            Vec2i(5, 9),
+            Vec2i(7, 5),
+            Vec2i(7, 7),
+            Vec2i(7, 9),
+            Vec2i(9, 5),
+            Vec2i(9, 7),
+            Vec2i(9, 9),
+
+            Vec2i(15, 15),
+            Vec2i(15, 17),
+            Vec2i(15, 19),
+            Vec2i(17, 15),
+            Vec2i(17, 17),
+            Vec2i(17, 19),
+            Vec2i(19, 15),
+            Vec2i(19, 17),
+            Vec2i(19, 19),
+        ],
+        "big": [
+            Vec2i(15, 21),
+            Vec2i(12, 21),
+            Vec2i(15, 17),
+
+            Vec2i(5, 14),
+            Vec2i(9, 15),
+            Vec2i(13, 16),
+        ]
+    }
 
 
 open_chase = {
@@ -48,6 +89,19 @@ collapse_inwards = {
     }
 }
 
+
+chaotic_battle = {
+    "area_map": "collapse_scenario_map",
+    "enemy_positions": chaotic_battle_spawns(),
+    "inputs": {
+            6: [("move_mouse", (100, 440))],
+            7: [("mouse_press", 0)],
+            8: [("mouse_release", 0)],
+            80: [("move_mouse", (200, 250))],
+            81: [("mouse_press", 0)],
+            82: [("mouse_release", 0)],
+        }
+    }
 
 scenarios = {
     "open_chase": open_chase,

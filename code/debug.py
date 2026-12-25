@@ -28,6 +28,8 @@ class Debug:
                     self.game.sim_paused = not self.game.sim_paused
                 if key == pygame.K_o and self.game.sim_paused:
                     self.game.single_tick_step_requested = True
+                if key == pygame.K_n:
+                    self.clear_console_messages()
                 if key == pygame.K_x:
                     self.push_enemies()
                 if key == pygame.K_f:
@@ -50,6 +52,10 @@ class Debug:
         mouse_world_pos = screen_to_world(mouse_vec, self.game.world.world_camera.position, self.game.display.internal_size)
         spawn_tile = tile_from_cpos(mouse_world_pos)
         self.game.world.spawn_big_enemy(spawn_tile)
+
+
+    def clear_console_messages(self):
+        self.game.state.ui.console_messages = []
 
 
     def push_enemies(self):

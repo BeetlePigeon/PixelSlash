@@ -239,9 +239,15 @@ class World:
         }
 
 
-    def load_enemies(self, enemy_spawn_tiles):
-        for tile in enemy_spawn_tiles:
+    def load_enemies(self, enemy_spawns):
+        small_spawns = enemy_spawns["small"]
+        big_spawns = enemy_spawns["big"]
+
+        for tile in small_spawns:
             self.spawn_small_enemy(tile)
+
+        for tile in big_spawns:
+            self.spawn_big_enemy(tile)
 
 
     def spawn_small_enemy(self, spawn_tile):

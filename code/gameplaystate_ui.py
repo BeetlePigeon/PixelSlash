@@ -1,7 +1,6 @@
 import pygame
 from pathlib import Path
 import re
-from constants import SIM_DT
 
 
 class GameplayUI:
