@@ -183,11 +183,8 @@ class StateGameplay(State):
         camera_offset = (viewport_size.x // 2 - camera_x, viewport_size.y // 2 - camera_y)
         world.game.renderer.set_camera_offset(camera_offset)
 
-        # Render static terrain and then depth-sorted non-terrain sprites.
+        # Render static terrain and then depth-sorted non-terrain sprites (and debug visuals).
         sprite_system(world, self.game.renderer, render_alpha)
 
-        # Render debug visuals and UI.
-        if self.game.debug_mode:
-            self.debug.update_debug_surface()
-            self.game.renderer.draw_debug(self.debug.debug_surface)
+        # Render UI.
         self.ui.update_ui_surface()

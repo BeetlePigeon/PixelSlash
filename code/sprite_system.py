@@ -36,6 +36,9 @@ def sprite_system(world, renderer, render_alpha):
      prepared each frame.
     """
     renderer.draw_terrain()
+    if world.game.debug_mode:
+        world.game.state.debug.update_debug_surface()
+        world.game.renderer.draw_debug(world.game.state.debug.debug_surface)
     instances = build_sprite_instances(world, world.sprite, render_alpha)
     renderer.draw_sprites(instances)
 

@@ -54,7 +54,8 @@ def navigation_system(world):
         if nav.blocked:
             waypoints = reroute_waypoints(world, actor)
             if waypoints:
-                waypoints.insert(0, realignment_waypoint(world, actor, waypoints[0])) # Mitigates jitter from bumping actors
+                if len(waypoints) > 1:
+                    waypoints[0] = realignment_waypoint(world, actor, waypoints[1]) # Mitigates jitter from bumping actors
                 waypoints = smooth_waypoints(world, actor, waypoints)
                 nav.waypoints = waypoints
                 nav.blocked = False
@@ -89,14 +90,6 @@ def plan_initial_route(world, actor, nav):
         nav.failed = True
 
 
-def realignment_waypointNAH(world, actor, next_waypoint):
-    curr_pos = world.transform[actor].cpos
-    center = tile_center(tile_from_cpos(curr_pos))
-    off_center_mag = norm(center - curr_pos)
-    aligned_dir = next_waypoint - center
-    return scale_vec_to_mag(aligned_dir, off_center_mag)
-
-
 def realignment_waypoint(world, actor, next_waypoint):
     curr_pos = world.transform[actor].cpos
     curr_tile = tile_from_cpos(curr_pos)
@@ -105,12 +98,7 @@ def realignment_waypoint(world, actor, next_waypoint):
     offset = curr_pos - center
     direction = tile_from_cpos(next_waypoint) - curr_tile
 
-    progress = max(
-        0,
-        offset.x * direction.x,
-        offset.y * direction.y
-    )
-
+    progress = max(0, offset.x * direction.x, offset.y * direction.y)
     progress = min(progress, WORLD_UNITS // 2 - 1)
 
     return center + direction * progress
