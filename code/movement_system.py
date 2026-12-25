@@ -11,8 +11,41 @@ def movement_system(world):
     Sequentially processes and applies movements by controller type for entities with enabled controllers.
     If an entity has its motion controller(s) disabled, it gets centered on its current tile.
     """
+    process_push_controllers(world)
     process_walk_controllers(world)
     center_non_moving_entities(world)
+
+
+def process_push_controllers(world):
+    for actor, controller in world.push_controller.items():
+        if world.tick - controller.tick_started >= controller.tick_duration:
+            controller.reset()
+
+        if controller.enabled:
+            direction = controller.direction
+            if world.tick - controller.tick_started == controller.switch_tick:
+                controller.pushing = True
+                controller.direction = Vec2i(-direction.x, -direction.y)
+            if controller.pushing:
+                budget = controller.push_speed
+            else:
+                budget = controller.pull_speed
+            old_pos = world.transform[actor].cpos
+            displacement = scale_vec_to_mag(direction, budget)
+            new_pos = old_pos + displacement
+            new_pos = nudge_past_boundary(new_pos, direction)
+            new_tile = tile_from_cpos(new_pos)
+            footprint = world.footprint[actor]
+            center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+            actor_tiles = {center, *wings}
+            if legal_tile(world, new_tile, actor_tiles, footprint):
+                if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
+                    remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
+                    add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+                world.transform[actor].cpos = new_pos
+#                curr_angle = world.facing_angle[actor]
+#                target_angle = vector_to_facing_angle(displacement)
+#                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
 
 
 def process_walk_controllers(world):
@@ -23,6 +56,12 @@ def process_walk_controllers(world):
     Updates occupancy maps when applied movement transitions the actor into a new tile.
     """
     for actor in world.walk_controller:
+
+        # Do not process walking for actors that are getting pushed.
+        push_controller = world.push_controller.get(actor, None)
+        if push_controller and push_controller.enabled:
+            continue
+
         process_walk_controller(world, actor)
 
 

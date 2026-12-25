@@ -28,6 +28,8 @@ class Debug:
                     self.game.sim_paused = not self.game.sim_paused
                 if key == pygame.K_o and self.game.sim_paused:
                     self.game.single_tick_step_requested = True
+                if key == pygame.K_x:
+                    self.push_enemies()
                 if key == pygame.K_f:
                     self.debug_spawn_small_enemy(input_state.mouse_pos)
                 if key == pygame.K_g:
@@ -48,6 +50,16 @@ class Debug:
         mouse_world_pos = screen_to_world(mouse_vec, self.game.world.world_camera.position, self.game.display.internal_size)
         spawn_tile = tile_from_cpos(mouse_world_pos)
         self.game.world.spawn_big_enemy(spawn_tile)
+
+
+    def push_enemies(self):
+        world = self.game.world
+        player_pos = world.transform[world.player].cpos
+        for actor, controller in world.push_controller.items():
+            actor_pos = world.transform[actor].cpos
+            controller.enabled = True
+            controller.direction = player_pos - actor_pos
+            controller.tick_started = world.tick
 
 
     def kill_all_enemies(self):

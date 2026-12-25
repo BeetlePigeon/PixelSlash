@@ -3,7 +3,7 @@ from objects import Vec2i, Transform
 from camera import Camera
 from render_priority import RenderPriority
 from navigator import Navigator
-from controllers import WalkController
+from controllers import WalkController, PushController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
 from action_state_system import ActionState
@@ -58,6 +58,7 @@ class World:
         # walk_controller[eid] = WalkController()
         #
         # Handles local steering towards current navigation waypoint.
+        self.push_controller = {}
         self.skills = {}            # Skill slot bindings.
         # skills[eid] -> {
         #   0: "attack",    # Skill equipped to slot 1 (LMB for player)
@@ -185,6 +186,7 @@ class World:
         self.ai.pop(eid, None)
         self.navigation.pop(eid, None)
         self.walk_controller.pop(eid, None)
+        self.push_controller.pop(eid, None)
         self.skills.pop(eid, None)
         self.clickbox.pop(eid, None)
         self.sprite.pop(eid, None)
@@ -262,6 +264,7 @@ class World:
         }
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
+        self.push_controller[eid] = PushController()
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
@@ -293,7 +296,8 @@ class World:
             "think_cooldown": 36,
         }
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=80)
+        self.walk_controller[eid] = WalkController(speed=50)
+        self.push_controller[eid] = PushController()
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
