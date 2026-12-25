@@ -52,4 +52,5 @@ collapse_inwards = {
 scenarios = {
     "open_chase": open_chase,
     "collapse_inwards": collapse_inwards,
+    "chaotic_battle": chaotic_battle,
 }

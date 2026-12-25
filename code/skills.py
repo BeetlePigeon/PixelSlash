@@ -8,3 +8,4 @@ class Skill:
 
 class Skills:
     ATTACK = Skill(completion_range=3)
+    SHOOT = Skill(completion_range=15)

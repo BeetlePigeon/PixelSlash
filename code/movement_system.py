@@ -103,13 +103,8 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 
 def mark_walk_controller_blocked(world, actor):
-    """
-    Updates the Navigator block state and centers the actor so that if navigation system rebuilds new waypoints
-    next tick, the actor will be guaranteed to path to the next waypoint. If the actor is off center, they may be
-    obstructed since the path is generated purely from tile connections and doesn't consider sub tile positions.
-    """
+    """Updates the Navigator block state. navigation_system uses this state to build reroute waypoints next tick."""
     world.navigation[actor].blocked = True
-#    center_entity(world, actor)
 
 
 def center_non_moving_entities(world):

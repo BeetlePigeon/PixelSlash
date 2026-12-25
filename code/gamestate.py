@@ -141,7 +141,6 @@ class StateGameplay(State):
         snapshot_system(self.game.world)
 
         # Phase 1: Generate player and AI intents, and process them into goals.
-        player = self.game.world.player
         self.build_player_intents(input_state)
         ai_system(self.game.world)
 

@@ -258,12 +258,13 @@ class World:
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
-            "think_cooldown": 5,
+            "think_cooldown": 36,
         }
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
             0: Skills.ATTACK,
+            1: Skills.SHOOT,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["small_enemy_idle_s_0"],
@@ -289,12 +290,13 @@ class World:
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
-            "think_cooldown": 5,
+            "think_cooldown": 36,
         }
         self.navigation[eid] = Navigator(eid, [])
         self.walk_controller[eid] = WalkController(speed=80)
         self.skills[eid] = {
             0: Skills.ATTACK,
+            1: Skills.SHOOT,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["big_enemy_idle_s_0"],

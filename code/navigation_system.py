@@ -1,6 +1,6 @@
 from objects import Vec2i
 from occupancy_utils import legal_tile, get_footprint_tiles
-from support import norm, tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed, scale_vec_to_mag
+from support import tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range, GoalMode
 from a_star import bounded_a_star, multigoal_a_star
 from constants import WORLD_UNITS
