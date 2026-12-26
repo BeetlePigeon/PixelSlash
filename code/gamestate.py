@@ -14,8 +14,7 @@ from support import tile_center, tile_from_cpos
 from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from animation_system import animation_system
-from action_state_system import action_state_system
-from skills import use_skill
+from skills import try_start_skill
 from debug import Debug
 from profiling import profiler
 
@@ -81,12 +80,12 @@ class StateGameplay(State):
         if not target:
             target = tile_center(tile_from_cpos(world_pos))
             goal = Goal(mode=GoalMode.WALK, target=target)
+            set_goal(world, actor=player, goal=goal)
         elif target in world.object:
             goal = Goal(mode=GoalMode.INTERACT, target=target)
-        elif target in world.actor:
-            goal = Goal(mode=GoalMode.USE_SKILL, target=target, skill=skill)
-
-        set_goal(world, actor=player, goal=goal)
+            set_goal(world, actor=player, goal=goal)
+        else:
+            try_start_skill(world, world.player, world.skills[world.player][0], target)
 
 
     def handle_key_press(self, key, mouse_pos, shift_held):
@@ -106,9 +105,6 @@ class StateGameplay(State):
                 if char:
                     self.ui.player_message.append(char)
         else:
-            if key == pygame.K_SPACE:
-                world = self.game.world
-                use_skill(self.game.world, self.game.world.player, world.skills[world.player][0], None)
             if key == pygame.K_RETURN:
                 self.ui.player_text_panel_open = True
 
@@ -151,16 +147,13 @@ class StateGameplay(State):
         # Phase 2: Maintain navigation waypoints towards goals.
         navigation_system(self.game.world)
 
-        # Phase 3: Apply movement towards waypoints.
+        # Phase 3: Apply movements based on active controllers.
         movement_system(self.game.world)
 
         # Phase 4: Perform goal actions when in range.
         goal_resolution_system(self.game.world)
 
-        # Phase 5: Update action state based for each actor based on what they are currently doing.
-        action_state_system(self.game.world)
-
-        # Phase 6: Update animations for dynamic sprites.
+        # Phase 5: Update animations for dynamic sprites.
         animation_system(self.game.world)
 
 

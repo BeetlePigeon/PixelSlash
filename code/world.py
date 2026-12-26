@@ -275,6 +275,10 @@ class World:
             0: Skills.ATTACK,
             1: Skills.SHOOT,
         }
+        self.clickbox[eid] = {
+            "size": Vec2i(56, 80),
+            "offset": Vec2i(0, 0),
+        }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["small_enemy_idle_s_0"],
             "animation_set": "small_enemy",
@@ -307,6 +311,10 @@ class World:
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
+        }
+        self.clickbox[eid] = {
+            "size": Vec2i(56, 80),
+            "offset": Vec2i(0, 0),
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["big_enemy_idle_s_0"],

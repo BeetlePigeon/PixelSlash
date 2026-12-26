@@ -66,22 +66,22 @@ class AssetManager:
         # self.animation_clips["player, Action.IDLE].tick_frames = (0, 0, 1, 1)
         #   -> use frame 0 on first tick, frame 0 on second tick, frame 1 on third tick, frame 1 on fourth tick.
         self.animation_clips = {
-            ("player", Idle): AnimationClip((5,) * 6),
-            ("player", Walk): AnimationClip((5,) * 6),
-            ("player", Attack): AnimationClip((3,) * 7),
+            ("player", Idle.animation_str): AnimationClip((5,) * 6),
+            ("player", Walk.animation_str): AnimationClip((5,) * 6),
+            ("player", Attack.animation_str): AnimationClip((3,) * 7),
 
-            ("small_enemy", Idle): AnimationClip((5,) * 10),
-            ("small_enemy", Walk): AnimationClip((4,) * 8),
+            ("small_enemy", Idle.animation_str): AnimationClip((5,) * 10),
+            ("small_enemy", Walk.animation_str): AnimationClip((4,) * 8),
 
-            ("big_enemy", Idle): AnimationClip((5,) * 8),
-            ("big_enemy", Walk): AnimationClip((4,) * 8),
+            ("big_enemy", Idle.animation_str): AnimationClip((5,) * 8),
+            ("big_enemy", Walk.animation_str): AnimationClip((4,) * 8),
         }
 
 
     def load_player_sheets(self):
         self.load_sheet(
             animation_set="player",
-            action=Idle,
+            action_state=Idle,
             sheet=self.load_image("characters", "player_idle.png"),
             directions=custom_eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_IDLE
@@ -89,7 +89,7 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="player",
-            action=Walk,
+            action_state=Walk,
             sheet=self.load_image("characters", "player_walk.png"),
             directions=custom_eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_WALK
@@ -97,7 +97,7 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="player",
-            action=Attack,
+            action_state=Attack,
             sheet=self.load_image("characters", "player_attack.png"),
             directions=custom_eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_WALK
@@ -107,7 +107,7 @@ class AssetManager:
     def load_small_enemy_sheets(self):
         self.load_sheet(
             animation_set="small_enemy",
-            action=Idle,
+            action_state=Idle,
             sheet=self.load_image("characters", "small_enemy_idle.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_IDLE
@@ -115,7 +115,7 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="small_enemy",
-            action=Walk,
+            action_state=Walk,
             sheet=self.load_image("characters", "small_enemy_walk.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_WALK
@@ -125,7 +125,7 @@ class AssetManager:
     def load_big_enemy_sheets(self):
         self.load_sheet(
             animation_set="big_enemy",
-            action=Idle,
+            action_state=Idle,
             sheet=self.load_image("characters", "big_enemy_idle.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.BIG_ENEMY_IDLE
@@ -133,20 +133,20 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="big_enemy",
-            action=Walk,
+            action_state=Walk,
             sheet=self.load_image("characters", "big_enemy_walk.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.BIG_ENEMY_WALK
         )
 
 
-    def load_sheet(self, animation_set, action, sheet, directions, anchor):
+    def load_sheet(self, animation_set, action_state, sheet, directions, anchor):
         """
         Processes a sprite sheet to associate each frame of each facing direction of each animation with its key and
         sprite anchor and stores these in AssetManager.image_metadata dict.
         The other image_metadata components of the images are later built by the build_atlas function.
         """
-        frames = self.animation_clips[animation_set, action].frame_count
+        frames = self.animation_clips[animation_set, action_state.animation_str].frame_count
 
         # Catch incorrectly built sprite sheets
         assert sheet.get_width() % frames == 0
@@ -162,7 +162,7 @@ class AssetManager:
                     frame_w,
                     frame_h
                 )
-                key = f"{animation_set}_{action.__name__.lower()}_{facing.direction_str}_{col}"
+                key = f"{animation_set}_{action_state.animation_str}_{facing.direction_str}_{col}"
 
                 self.image_metadata[key] = {
                     "image": sheet.subsurface(rect).copy(),

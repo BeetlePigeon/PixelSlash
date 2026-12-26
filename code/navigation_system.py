@@ -3,6 +3,7 @@ from occupancy_utils import legal_tile, get_footprint_tiles
 from support import tile_from_cpos, tile_center, chebyshev_distance, get_tiles_traversed
 from goal_utils import in_range_of_goal, get_goal_completion_range, all_tiles_in_completion_range, GoalMode
 from a_star import bounded_a_star, multigoal_a_star
+from action_states import Walk
 from constants import WORLD_UNITS
 
 
@@ -85,7 +86,7 @@ def plan_initial_route(world, actor, nav):
     if waypoints:
         nav.goal_tile_center = waypoints[-1]  # Make sure the goal tile syncs to the path destination
         nav.waypoints = waypoints
-        world.walk_controller[actor].enabled = True
+        world.action_state[actor].request_transition(world, actor, Walk())
     else:
         nav.failed = True
 

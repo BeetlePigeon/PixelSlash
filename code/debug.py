@@ -63,7 +63,6 @@ class Debug:
         world = self.game.world
         player_pos = world.transform[world.player].cpos
         for actor, controller in world.push_controller.items():
-            world.action_state[actor].request_transition(world, actor, Idle())
             actor_pos = world.transform[actor].cpos
             controller.enabled = True
             controller.direction = player_pos - actor_pos
@@ -150,6 +149,7 @@ class Debug:
             f"Ticks: {self.game.world.tick}",
             f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
             f"Has gtc: {gtc}",
+            f"Player state: {self.game.world.action_state[self.game.world.player].state}"
         ]
         y = 4
 

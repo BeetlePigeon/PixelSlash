@@ -1,3 +1,4 @@
+from action_states import Idle
 from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_tiles_traversed
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
@@ -104,7 +105,6 @@ def process_walk_controller(world, actor):
                 waypoints.pop(0)
                 if not waypoints:
                     nav.goal_center_reached = True
-                    controller.enabled = False
         else:
             # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
             mark_walk_controller_blocked(world, actor)

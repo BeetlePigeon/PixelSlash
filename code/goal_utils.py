@@ -31,7 +31,6 @@ def set_goal(world, actor, goal):
     skill: The skill to be used when mode is set to GoalMode.USE_SKILL.
     """
     world.goal[actor] = goal
-    world.navigation[actor].reset(world)
 
 
 def in_range_of_goal(world, actor):
@@ -57,7 +56,6 @@ def in_range_of_goal(world, actor):
 def clear_goal(world, actor):
     """Removes the actor's goal, resets their navigator, and disables their walk_controller."""
     del world.goal[actor]
-    world.navigation[actor].reset(world)
     world.action_state[actor].request_transition(world, actor, Idle())
 
 

@@ -13,7 +13,7 @@ class Navigator:
         self.failed = False
 
 
-    def reset(self, world):
+    def reset(self):
         """Resets navigator state."""
         self.goal_tile_center = None
         self.goal_center_reached = False

@@ -1,4 +1,5 @@
 from goal_utils import in_range_of_goal, clear_goal, GoalMode
+from skills import try_use_skill
 
 
 def goal_resolution_system(world):
@@ -48,4 +49,6 @@ def attempt_goal(world, actor):
         actor_is_ai = world.ai.get(actor, False)
         if actor_is_ai:
             world.ai[actor]["last_think"] = world.tick
+
+        try_use_skill(world, actor, goal.skill, target=goal.target)
         clear_goal(world, actor)
