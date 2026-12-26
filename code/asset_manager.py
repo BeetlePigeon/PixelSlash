@@ -1,6 +1,6 @@
 from pathlib import Path
 from facing_utils import Facing
-from action_state_system import Action
+from action_states import Idle, Walk, Attack
 from sprite_anchor import SpriteAnchor
 import pygame
 import math
@@ -15,6 +15,17 @@ eight_way_dirs = [
     Facing.NE,
     Facing.E,
     Facing.SE
+]
+
+custom_eight_way_dirs = [
+    Facing.N,
+    Facing.NE,
+    Facing.E,
+    Facing.SE,
+    Facing.S,
+    Facing.SW,
+    Facing.W,
+    Facing.NW
 ]
 
 
@@ -55,31 +66,40 @@ class AssetManager:
         # self.animation_clips["player, Action.IDLE].tick_frames = (0, 0, 1, 1)
         #   -> use frame 0 on first tick, frame 0 on second tick, frame 1 on third tick, frame 1 on fourth tick.
         self.animation_clips = {
-            ("player", Action.IDLE): AnimationClip((3,) * 16),
-            ("player", Action.WALK): AnimationClip((5,) * 8),
+            ("player", Idle): AnimationClip((5,) * 6),
+            ("player", Walk): AnimationClip((5,) * 6),
+            ("player", Attack): AnimationClip((3,) * 7),
 
-            ("small_enemy", Action.IDLE): AnimationClip((5,) * 10),
-            ("small_enemy", Action.WALK): AnimationClip((4,) * 8),
+            ("small_enemy", Idle): AnimationClip((5,) * 10),
+            ("small_enemy", Walk): AnimationClip((4,) * 8),
 
-            ("big_enemy", Action.IDLE): AnimationClip((5,) * 8),
-            ("big_enemy", Action.WALK): AnimationClip((4,) * 8),
+            ("big_enemy", Idle): AnimationClip((5,) * 8),
+            ("big_enemy", Walk): AnimationClip((4,) * 8),
         }
 
 
     def load_player_sheets(self):
         self.load_sheet(
             animation_set="player",
-            action=Action.IDLE,
+            action=Idle,
             sheet=self.load_image("characters", "player_idle.png"),
-            directions=eight_way_dirs,
+            directions=custom_eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_IDLE
         )
 
         self.load_sheet(
             animation_set="player",
-            action=Action.WALK,
+            action=Walk,
             sheet=self.load_image("characters", "player_walk.png"),
-            directions=eight_way_dirs,
+            directions=custom_eight_way_dirs,
+            anchor=SpriteAnchor.PLAYER_WALK
+        )
+
+        self.load_sheet(
+            animation_set="player",
+            action=Attack,
+            sheet=self.load_image("characters", "player_attack.png"),
+            directions=custom_eight_way_dirs,
             anchor=SpriteAnchor.PLAYER_WALK
         )
 
@@ -87,7 +107,7 @@ class AssetManager:
     def load_small_enemy_sheets(self):
         self.load_sheet(
             animation_set="small_enemy",
-            action=Action.IDLE,
+            action=Idle,
             sheet=self.load_image("characters", "small_enemy_idle.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_IDLE
@@ -95,7 +115,7 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="small_enemy",
-            action=Action.WALK,
+            action=Walk,
             sheet=self.load_image("characters", "small_enemy_walk.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.SMALL_ENEMY_WALK
@@ -105,7 +125,7 @@ class AssetManager:
     def load_big_enemy_sheets(self):
         self.load_sheet(
             animation_set="big_enemy",
-            action=Action.IDLE,
+            action=Idle,
             sheet=self.load_image("characters", "big_enemy_idle.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.BIG_ENEMY_IDLE
@@ -113,7 +133,7 @@ class AssetManager:
 
         self.load_sheet(
             animation_set="big_enemy",
-            action=Action.WALK,
+            action=Walk,
             sheet=self.load_image("characters", "big_enemy_walk.png"),
             directions=eight_way_dirs,
             anchor=SpriteAnchor.BIG_ENEMY_WALK
@@ -142,7 +162,7 @@ class AssetManager:
                     frame_w,
                     frame_h
                 )
-                key = f"{animation_set}_{action.action_str}_{facing.direction_str}_{col}"
+                key = f"{animation_set}_{action.__name__.lower()}_{facing.direction_str}_{col}"
 
                 self.image_metadata[key] = {
                     "image": sheet.subsurface(rect).copy(),

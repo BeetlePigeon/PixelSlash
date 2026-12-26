@@ -1,5 +1,6 @@
 from objects import Vec2i
 from support import tile_from_cpos, chebyshev_distance
+from action_states import Idle
 from enum import Enum, auto
 
 
@@ -57,7 +58,7 @@ def clear_goal(world, actor):
     """Removes the actor's goal, resets their navigator, and disables their walk_controller."""
     del world.goal[actor]
     world.navigation[actor].reset(world)
-    world.walk_controller[actor].enabled = False
+    world.action_state[actor].request_transition(world, actor, Idle())
 
 
 def get_goal_completion_range(world, actor) -> int:

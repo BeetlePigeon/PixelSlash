@@ -6,7 +6,7 @@ from navigator import Navigator
 from controllers import WalkController, PushController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
-from action_state_system import ActionState
+from action_states import ActionState
 from sprite_system import build_sprite_instances
 from skills import Skills
 
@@ -198,7 +198,7 @@ class World:
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.facing_angle[eid] = 45
-        self.action_state[eid] = ActionState(start_tick=self.tick)
+        self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.navigation[eid] = Navigator(eid, [])
@@ -261,7 +261,7 @@ class World:
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.facing_angle[eid] = 45
-        self.action_state[eid] = ActionState(start_tick=self.tick)
+        self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "plus"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
@@ -294,7 +294,7 @@ class World:
         self.actor.add(eid)
         self.transform[eid] = Transform(cpos=tile_center(spawn_tile), prev_cpos=tile_center(spawn_tile), elevation=0)
         self.facing_angle[eid] = 45
-        self.action_state[eid] = ActionState(start_tick=self.tick)
+        self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "big"
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {

@@ -264,6 +264,7 @@ class Renderer:
                 // Output the vertex position in OpenGL's clip space. This is a mandatory OpenGL output.
                 // Z = 0.0: depth is handled by sprite_system's depth ordering.
                 // W = 1.0: no perspective division effect is needed.
+                // If you want to add perspective mode, just replace w=1.0 with w=1.0 + 0.15 * ndc.y.
                 gl_Position = vec4(ndc, 0.0, 1.0);
                 
                 // Scale local texture coordinates by the atlas region dimensions and translate by the atlas region

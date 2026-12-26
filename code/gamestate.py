@@ -15,6 +15,7 @@ from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from animation_system import animation_system
 from action_state_system import action_state_system
+from skills import use_skill
 from debug import Debug
 from profiling import profiler
 
@@ -105,6 +106,9 @@ class StateGameplay(State):
                 if char:
                     self.ui.player_message.append(char)
         else:
+            if key == pygame.K_SPACE:
+                world = self.game.world
+                use_skill(self.game.world, self.game.world.player, world.skills[world.player][0], None)
             if key == pygame.K_RETURN:
                 self.ui.player_text_panel_open = True
 

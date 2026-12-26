@@ -35,7 +35,7 @@ def vector_to_facing_angle(direction):
     if direction.x == 0 and direction.y == 0:
         return 45   # Visually down/South facing
     else:
-        return math.degrees(math.atan2(direction.y, direction.x))
+        return int(math.degrees(math.atan2(direction.y, direction.x)))
 
 
 def angle_to_facing_direction(deg):

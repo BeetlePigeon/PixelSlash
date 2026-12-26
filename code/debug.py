@@ -2,6 +2,7 @@ import pygame
 from objects import Vec2i
 from support import tile_from_cpos
 from coordinates import world_to_screen, screen_to_world
+from action_states import Idle
 from pathlib import Path
 
 
@@ -62,6 +63,7 @@ class Debug:
         world = self.game.world
         player_pos = world.transform[world.player].cpos
         for actor, controller in world.push_controller.items():
+            world.action_state[actor].request_transition(world, actor, Idle())
             actor_pos = world.transform[actor].cpos
             controller.enabled = True
             controller.direction = player_pos - actor_pos
@@ -146,6 +148,7 @@ class Debug:
             f"FPS cap: {'uncapped' if self.game.display.fps_cap == 0 else self.game.display.fps_cap}",
             f"Transforms: {len(self.game.world.transform)}",
             f"Ticks: {self.game.world.tick}",
+            f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
             f"Has gtc: {gtc}",
         ]
         y = 4
