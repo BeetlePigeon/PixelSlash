@@ -38,7 +38,7 @@ class Debug:
                 if key == pygame.K_g:
                     self.debug_spawn_big_enemy(input_state.mouse_pos)
                 if key == pygame.K_d:
-                    self.kill_all_enemies()
+                    self.kill_all_nonplayers()
 
 
     def debug_spawn_small_enemy(self, mouse_pos):
@@ -70,11 +70,11 @@ class Debug:
                 world.push_controller[actor] = PushController(world.tick, direction)
 
 
-    def kill_all_enemies(self):
+    def kill_all_nonplayers(self):
         player = self.game.world.player
-        for actor in list(self.game.world.actor):
+        for actor in self.game.world.actor:
             if actor != player:
-                self.game.world.delete_entity(actor)
+                self.game.entity_manager.destroy(actor)
 
 
     def update_debug_surface(self):
@@ -96,8 +96,8 @@ class Debug:
         sprite_data = self.game.asset_manager.image_metadata["waypoint_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
-        for actor in world.actor:
-            waypoints = world.navigation[actor].waypoints
+        for _, goal in world.goal.items():
+            waypoints = goal.navigator.waypoints
             if waypoints:
                 for waypoint in waypoints:
                     screen_pos = world_to_screen(waypoint, camera_pos, viewport_size)
@@ -112,7 +112,8 @@ class Debug:
         sprite_data = self.game.asset_manager.image_metadata["goal_tile"]
         image = sprite_data["image"]
         sprite_offset = sprite_data["anchor"].value
-        for actor, nav in world.navigation.items():
+        for _, goal in world.goal.items():
+            nav = goal.navigator
             if nav.goal_tile_center:
                 screen_pos = world_to_screen(nav.goal_tile_center, camera_pos, viewport_size)
                 draw_pos = (
@@ -138,18 +139,11 @@ class Debug:
 
 
     def draw_profiler_overlay(self):
-        gtc = 0
-        for actor, nav in self.game.world.navigation.items():
-            if nav.goal_tile_center:
-                gtc += 1
-
         lines = [
             f"FPS: {self.game.fps:.1f}",
             f"FPS cap: {'uncapped' if self.game.display.fps_cap == 0 else self.game.display.fps_cap}",
-            f"Transforms: {len(self.game.world.transform)}",
             f"Ticks: {self.game.world.tick}",
             f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
-            f"Has gtc: {gtc}",
             f"Player goal: {self.game.world.goal.get(self.game.world.player, None)}",
             f"Player state: {self.game.world.action_state[self.game.world.player].state}",
         ]

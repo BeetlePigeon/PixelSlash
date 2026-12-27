@@ -18,13 +18,14 @@ def goal_resolution_system(world):
      can be attempted.
     """
     for actor, goal in list(world.goal.items()):
-        navigation_failed = world.navigation[actor].failed
+        nav = world.goal[actor].navigator
+        navigation_failed = nav.failed
         if navigation_failed:
             clear_goal(world, actor)
             world.action_state[actor].request_transition(world, actor, Idle())
             continue
 
-        at_goal_center = world.navigation[actor].goal_center_reached
+        at_goal_center = nav.goal_center_reached
         in_completion_range = in_range_of_goal(world, actor)
         can_attempt_goal = at_goal_center and in_completion_range
         if can_attempt_goal:

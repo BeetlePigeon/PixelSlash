@@ -89,11 +89,11 @@ class StateGameplay(State):
         target = self.get_hovered_target(mouse_pos)
 
         if not target:
-            target = tile_center(tile_from_cpos(world_pos))
-            goal = Goal(mode=GoalMode.WALK, target=target)
+            walk_destination = tile_center(tile_from_cpos(world_pos))
+            goal = Goal.walk(position=walk_destination)
             set_goal(world, actor=player, goal=goal)
         elif target in world.object:
-            goal = Goal(mode=GoalMode.INTERACT, target=target)
+            goal = Goal.interact(world=world, target=target)
             set_goal(world, actor=player, goal=goal)
         else:
             success = try_start_skill(world, world.player, world.skills[world.player][0], target)
@@ -162,6 +162,9 @@ class StateGameplay(State):
 
         # Phase 6: Update animations for dynamic sprites.
         animation_system(self.game.world)
+
+        # Cleanup: remove destroyed entities from component groups.
+        self.game.entity_manager.cleanup(self.game.world)
 
 
     def draw(self, render_alpha):

@@ -40,7 +40,7 @@ def set_ai_goal(world, actor, choice):
         curr_tile = tile_from_cpos(world.transform[actor].cpos)
         tile_move = Vec2i(random.randint(1, 10), random.randint(1, 10))
         walk_position = tile_center(tile_move + curr_tile)
-        goal = Goal(mode=GoalMode.WALK, target=walk_position)
+        goal = Goal.walk(position=walk_position)
 
     elif choice == ThinkChoices.RUN_AWAY:
         curr_position = world.transform[actor].cpos
@@ -49,14 +49,14 @@ def set_ai_goal(world, actor, choice):
         flee_direction = curr_position - player_position
         displacement = scale_vec_to_mag(flee_direction, flee_distance)
         flee_position = tile_center(tile_from_cpos(curr_position + displacement))
-        goal = Goal(mode=GoalMode.WALK, target=flee_position)
+        goal = Goal.walk(position=flee_position)
 
     elif choice == ThinkChoices.USE_SKILL:
         skill = random.choice(world.skills[actor])
         success = try_start_skill(world, actor, skill, target=world.player)
         if not success:
             print(f"Actor {actor} can't use {skill} now.")
-        goal = Goal(mode=GoalMode.USE_SKILL, target=world.player, skill=skill)
+        goal = Goal.use_skill(skill, position=None, target=world.player)
 
     if goal:
         set_goal(world, actor, goal)

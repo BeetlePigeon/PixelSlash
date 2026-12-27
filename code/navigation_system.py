@@ -6,6 +6,8 @@ from a_star import bounded_a_star, multigoal_a_star
 from action_states import Walk
 from constants import WORLD_UNITS
 
+initial_waypoints_player_engagement_threshold = 30
+initial_waypoints_npc_engagement_threshold = 10
 
 # Navigation parameters
 player_engagement_buffer = 20 # Added to goal completion range to produce minimum tile distance threshold before
@@ -50,7 +52,7 @@ def navigation_system(world):
      things work fine as is so... whatever.¯|_(ツ)_/¯
     """
     for actor, goal in list(world.goal.items()):
-        nav = world.navigation[actor]
+        nav = world.goal[actor].navigator
         in_range = in_range_of_goal(world, actor)
 
         if nav.goal_center_reached and in_range:
@@ -107,22 +109,22 @@ def initial_waypoints(world, actor):
 
     if actor == world.player:
         if goal.mode == GoalMode.WALK:
-            target_tile = tile_from_cpos(goal.target)
-            if chebyshev_distance(current_tile, target_tile) <= 30:
-                waypoints = engagement_waypoints(world, actor, current_tile, target_tile, footprint, player=True)
+            goal_tile = goal.position
+            if chebyshev_distance(current_tile, goal_tile) <= initial_waypoints_player_engagement_threshold:
+                waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint, player=True)
             else:
-                waypoints = avoidance_waypoints(world, actor, current_tile, target_tile, footprint, player=True)
-        else:
+                waypoints = avoidance_waypoints(world, actor, current_tile, goal_tile, footprint, player=True)
+        elif goal.mode == GoalMode.INTERACT or goal.mode == GoalMode.USE_SKILL:
             target_tile = tile_from_cpos(world.transform[goal.target].cpos)
             waypoints = engagement_waypoints(world, actor, current_tile, target_tile, world.footprint[actor], player=True)
 
     else:
         if goal.mode == GoalMode.WALK:
-            target_tile = tile_from_cpos(goal.target)
-            waypoints = engagement_waypoints(world, actor, current_tile, target_tile, footprint)
-        else:
+            goal_tile = goal.position
+            waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint)
+        elif goal.mode == GoalMode.INTERACT or goal.mode == GoalMode.USE_SKILL:
             target_tile = tile_from_cpos(world.transform[goal.target].cpos)
-            if chebyshev_distance(current_tile, target_tile) <= 10:
+            if chebyshev_distance(current_tile, target_tile) <= initial_waypoints_npc_engagement_threshold:
                 waypoints = engagement_waypoints(world, actor, current_tile, target_tile, footprint)
             else:
                 waypoints = avoidance_waypoints(world, actor, current_tile, target_tile, footprint)
@@ -161,13 +163,12 @@ def reroute_waypoints(world, actor):
     elif actor != world.player:
         # NPC walk goals should have waypoints rebuilt when blocked.
         if goal.mode == GoalMode.WALK:
-            target_tile = tile_from_cpos(goal.target)
-            waypoints = engagement_waypoints(world, actor, current_tile, target_tile, footprint)
+            goal_tile = goal.position
+            waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint)
             return waypoints
         # When blocked, NPC targeted goals should rebuild using avoidance when far or engagement waypoints when close.
         else:
-            completion_range = get_goal_completion_range(world, actor)
-            engagement_range = completion_range + npc_engagement_buffer
+            engagement_range = goal.completion_range + npc_engagement_buffer
             target_tile = tile_from_cpos(world.transform[goal.target].cpos)
             if chebyshev_distance(current_tile, target_tile) <= engagement_range:
                 waypoints = engagement_waypoints(world, actor, current_tile, target_tile, footprint)
@@ -282,7 +283,7 @@ def avoidance_waypoints(world, actor, start_tile, target_tile, footprint, player
     waypoints = bounded_a_star(world, actor, start_tile, target_tile, footprint, bounds)
     if waypoints:
         # Avoidance waypoints don't connect to the goal tile so manually add it as the last waypoint.
-        waypoints.append(world.navigation[actor].goal_tile_center)
+        waypoints.append(world.goal[actor].navigator.goal_tile_center)
     return waypoints
 
 
@@ -297,11 +298,10 @@ def route_is_stale(world, actor) -> bool:
         # Walk goal targets are immutable. The goal tile never changes.
         return False
 
-    stored_goal_tile = tile_from_cpos(world.navigation[actor].goal_tile_center)
+    stored_goal_tile = tile_from_cpos(world.goal[actor].navigator.goal_tile_center)
     actual_target_tile = tile_from_cpos(world.transform[goal.target].cpos)
-    completion_range = get_goal_completion_range(world, actor)
-    cached_goal_distance_to_target_tile = chebyshev_distance(stored_goal_tile, actual_target_tile)
-    return cached_goal_distance_to_target_tile > stale_tile_range or cached_goal_distance_to_target_tile > completion_range
+    tile_delta = chebyshev_distance(stored_goal_tile, actual_target_tile)
+    return tile_delta > stale_tile_range or tile_delta > goal.completion_range
 
 
 def goal_tile_center(world, actor) -> Vec2i | None:
@@ -312,14 +312,11 @@ def goal_tile_center(world, actor) -> Vec2i | None:
     Actors navigate towards the goal tile center when there are no other waypoints.
     """
     goal = world.goal[actor]
-    completion_range = get_goal_completion_range(world, actor)
-
     if goal.mode == GoalMode.WALK:
-        gtc = goal.target
+        gtc = goal.position
     else:
-        goal_tile = get_closest_in_range_tile(world, actor, goal.target, completion_range)
+        goal_tile = get_closest_in_range_tile(world, actor, goal.target, goal.completion_range)
         gtc = tile_center(goal_tile)
-
     return gtc
 
 

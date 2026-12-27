@@ -65,7 +65,7 @@ def process_walk_controllers(world):
             continue
 
         budget = controller.speed
-        nav = world.navigation[actor]
+        nav = world.goal[actor].navigator
         waypoints = nav.waypoints
 
         while budget > 0 and waypoints and not nav.blocked:
@@ -141,7 +141,7 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
 
 def mark_navigator_blocked(world, actor):
     """Updates the Navigator block state. navigation_system uses this state to build reroute waypoints next tick."""
-    world.navigation[actor].blocked = True
+    world.goal[actor].navigator.blocked = True
 
 
 def center_non_moving_entities(world):

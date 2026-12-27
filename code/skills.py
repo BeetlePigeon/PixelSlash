@@ -16,13 +16,13 @@ class Skills:
     SHOOT = Skill(state=Attack, completion_range=15)
 
 
-def try_start_skill(world, actor, skill, target=None):
+def try_start_skill(world, actor, skill, position=None, target=None):
     """
     Tries to initiate a skill goal. It must first pass checks in can_start_skill.
     If can_start_skill checks succeed, return True, otherwise False.
     """
-    if can_start_skill(world, actor, skill, target):
-        goal = Goal(mode=GoalMode.USE_SKILL, target=target, skill=skill)
+    if can_start_skill(world, actor, position, target, skill):
+        goal = Goal.use_skill(skill=skill, position=None, target=target)
         set_goal(world, actor, goal)
         return True
     else:
@@ -30,14 +30,11 @@ def try_start_skill(world, actor, skill, target=None):
         return False
 
 
-def can_start_skill(world, actor, skill, target=None):
+def can_start_skill(world, actor, position, target, skill):
     """
     Determines if the skill request can become an actor goal (target is an enemy, sufficient user resources, etc.)
     There will probably be a lot of overlap between this and can_use_skill.
     """
-    if not target:
-        return False
-
     return True
 
 

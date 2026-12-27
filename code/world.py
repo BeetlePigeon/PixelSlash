@@ -2,7 +2,6 @@ from support import tile_center, tile_from_cpos
 from objects import Vec2i, Transform
 from camera import Camera
 from render_priority import RenderPriority
-from navigator import Navigator
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
 from action_states import ActionState
@@ -53,7 +52,6 @@ class World:
         self.footprint = {}         # The space occupying footprint of entity.
         self.walk_speed = {}        # The speed in world units per tick at which the actor walks towards its goal.
         self.ai = {}                # Controls which goals are generated for non-playable characters.
-        self.navigation = {}
         self.walk_controller = {}    # What actors use to navigate to goal targets. Ephemeral. Given upon
         # entering Walk state and removed upon exiting. Handles local steering towards current navigation waypoint.
         self.push_controller = {}    # Actors getting pushed by the push ability have this component. Ephemeral.
@@ -204,7 +202,6 @@ class World:
         self.footprint.pop(eid, None)
         self.walk_speed.pop(eid, None)
         self.ai.pop(eid, None)
-        self.navigation.pop(eid, None)
         self.walk_controller.pop(eid, None)
         self.push_controller.pop(eid, None)
         self.skills.pop(eid, None)
@@ -223,7 +220,6 @@ class World:
         self.footprint[eid] = "plus"
         self.walk_speed[eid] = 160
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
-        self.navigation[eid] = Navigator(eid, [])
         self.skills[eid] = {
             0: Skills.ATTACK,
         }
@@ -281,7 +277,6 @@ class World:
             "last_think": 0,
             "think_cooldown": 36,
         }
-        self.navigation[eid] = Navigator(eid, [])
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
@@ -318,7 +313,6 @@ class World:
             "last_think": 0,
             "think_cooldown": 36,
         }
-        self.navigation[eid] = Navigator(eid, [])
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
