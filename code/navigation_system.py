@@ -109,7 +109,7 @@ def initial_waypoints(world, actor):
 
     if actor == world.player:
         if goal.mode == GoalMode.WALK:
-            goal_tile = goal.position
+            goal_tile = tile_from_cpos(goal.position)
             if chebyshev_distance(current_tile, goal_tile) <= initial_waypoints_player_engagement_threshold:
                 waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint, player=True)
             else:
@@ -120,7 +120,7 @@ def initial_waypoints(world, actor):
 
     else:
         if goal.mode == GoalMode.WALK:
-            goal_tile = goal.position
+            goal_tile = tile_from_cpos(goal.position)
             waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint)
         elif goal.mode == GoalMode.INTERACT or goal.mode == GoalMode.USE_SKILL:
             target_tile = tile_from_cpos(world.transform[goal.target].cpos)
@@ -163,7 +163,7 @@ def reroute_waypoints(world, actor):
     elif actor != world.player:
         # NPC walk goals should have waypoints rebuilt when blocked.
         if goal.mode == GoalMode.WALK:
-            goal_tile = goal.position
+            goal_tile = tile_from_cpos(goal.position)
             waypoints = engagement_waypoints(world, actor, current_tile, goal_tile, footprint)
             return waypoints
         # When blocked, NPC targeted goals should rebuild using avoidance when far or engagement waypoints when close.

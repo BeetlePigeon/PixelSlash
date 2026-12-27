@@ -81,7 +81,7 @@ def in_range_of_goal(world, actor):
     goal = world.goal[actor]
 
     if goal.mode == GoalMode.WALK:
-        return world.transform[actor].cpos == goal.target
+        return world.transform[actor].cpos == goal.position
     elif goal.mode in {GoalMode.INTERACT, GoalMode.USE_SKILL}:
         current_tile = tile_from_cpos(world.transform[actor].cpos)
         target_tile = tile_from_cpos(world.transform[goal.target].cpos)
