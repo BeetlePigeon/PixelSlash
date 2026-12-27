@@ -1,10 +1,20 @@
 from objects import Vec2i
 from support import tile_from_cpos, chebyshev_distance
-from action_states import Idle
 from enum import Enum, auto
 
 
 class Goal:
+    """
+    self.mode: The mode of the actor's goal.
+        GoalMode.WALK -> walking to a world position.
+        GoalMode.INTERACT -> interact with an object in world.object
+        GoalMode.USE_SKILL -> use the chosen skill, target maybe an entity or None depending on the skill
+    self.target: The target of the actor's goal.
+        self.mode == GoalMode.WALK -> target is a world position.
+        self.mode == GoalMode.INTERACT -> target is an object entity.
+        self.mode == GoalMode.USE_SKILL -> target may be an object, an actor, or None.
+    self.skill: The skill to use for the goal when self.mode == GoalMode.USE_SKILL.
+    """
     def __init__(self, mode: GoalMode, target, skill=None):
         self.mode = mode
         self.target = target
@@ -19,7 +29,7 @@ class GoalMode(Enum):
 
 def set_goal(world, actor, goal):
     """
-    Sets the goal of the actor.
+    Sets the goal of the actor and gives them fresh navigator state.
 
     Goals span a period of time and describe what the actor is trying to accomplish in the future.
     An actor can only have one goal at a time.
@@ -31,6 +41,7 @@ def set_goal(world, actor, goal):
     skill: The skill to be used when mode is set to GoalMode.USE_SKILL.
     """
     world.goal[actor] = goal
+    world.navigation[actor].reset()
 
 
 def in_range_of_goal(world, actor):
@@ -54,9 +65,8 @@ def in_range_of_goal(world, actor):
 
 
 def clear_goal(world, actor):
-    """Removes the actor's goal, resets their navigator, and disables their walk_controller."""
+    """Removes the actor's goal."""
     del world.goal[actor]
-    world.action_state[actor].request_transition(world, actor, Idle())
 
 
 def get_goal_completion_range(world, actor) -> int:
@@ -80,6 +90,7 @@ def get_goal_completion_range(world, actor) -> int:
 
 
 def all_tiles_in_completion_range(world, actor) -> list[Vec2i]:
+    """Returns the set of tiles within completion range of the goal."""
     goal = world.goal[actor]
     completion_range = get_goal_completion_range(world, actor)
     tiles = []

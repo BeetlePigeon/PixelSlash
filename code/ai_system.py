@@ -18,7 +18,7 @@ THINK_CHOICE_WEIGHTS = {
     ThinkChoices.DO_NOTHING: 1,
     ThinkChoices.WALK_RANDOM: 2,
     ThinkChoices.RUN_AWAY: 5,
-    ThinkChoices.USE_SKILL: 30,
+    ThinkChoices.USE_SKILL: 0,
 }
 
 
@@ -59,6 +59,7 @@ def ai_system(world):
     for actor, ai in world.ai.items():
         if world.tick - ai["last_think"] < ai["think_cooldown"]:
             continue
+
         goal = world.goal.get(actor, None)
         if not goal:
             ai["last_think"] = world.tick

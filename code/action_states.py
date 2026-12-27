@@ -1,4 +1,12 @@
+from controllers import WalkController
+
+
 class ActionState:
+    """
+    The action state FSM for an actor. Stores the current state and tick the current state started.
+    Each state allows and documents its own transitions.
+    States can customize their enter, exit, and update logic.
+    """
     def __init__(self, tick):
         self.state = Idle()
         self.start_tick = tick
@@ -38,35 +46,47 @@ class State:
 
 
 class Idle(State):
+    """
+    Can be requested by the following systems and logic:
+        Attack action state upon exiting
+        goal_resolution_system upon navigator failure
+        attempt_goal after clearing GoalMode.WALK and GoalMode.INTERACT goals
+
+    """
     animation_str = "idle"
     def can_transition(self, state):
         return state in {Walk, Attack}
 
 
 class Walk(State):
+    """
+    Can be requested by the following systems and logic:
+        plan_initial_route upon successful initial waypoint generation
+    """
     animation_str = "walk"
     def can_transition(self, state):
         return state in {Idle, Attack}
 
     def enter(self, world, actor):
-        world.walk_controller[actor].enabled = True
+        world.walk_controller[actor] = WalkController(world.walk_speed[actor])
 
     def exit(self, world, actor):
-        world.walk_controller[actor].enabled = False
-        world.navigation[actor].reset()
+        del world.walk_controller[actor]
 
 
 class Attack(State):
+    """
+    Can be requested by the following systems and logic:
+        try_use_skill during goal_resolution_system's call to attempt_goal
+    """
     animation_str = "attack"
     def can_transition(self, state):
         return state in {Idle, Walk}
 
-    def enter(self, world, actor):
-        world.walk_controller[actor].enabled = False
-        self.start_tick = world.tick
-
     def update(self, world, actor):
-        if world.tick - self.start_tick == 20:
+        action = world.action_state[actor]
+        elapsed = action.elapsed(world.tick)
+        if elapsed == 20:
             world.action_state[actor].request_transition(world, actor, Idle())
 
     def exit(self, world, actor):

@@ -1,3 +1,4 @@
+from action_state_system import action_state_system
 from snapshot_system import snapshot_system
 from ai_system import ai_system
 from navigation_system import navigation_system
@@ -11,7 +12,6 @@ from clickbox_utils import get_clickbox_rect
 from goal_utils import Goal, GoalMode
 import pygame
 from support import tile_center, tile_from_cpos
-from chat_utils import pygame_key_to_char
 from gameplaystate_ui import GameplayUI
 from animation_system import animation_system
 from skills import try_start_skill
@@ -20,6 +20,11 @@ from profiling import profiler
 
 
 class State:
+    """
+    FSM for the game state.
+    States:
+        StateGameplay: main gameplay loop state.
+    """
     def __init__(self, game):
         self.game = game
 
@@ -43,6 +48,7 @@ class State:
 
 
 class StateGameplay(State):
+    """The game's state corresponding to the main game loop where combat, etc. occurs."""
     def __init__(self, game):
         super().__init__(game)
         self.ui = GameplayUI(game)
@@ -51,6 +57,7 @@ class StateGameplay(State):
 
 
     def build_player_intents(self, input_state):
+        """Routes player inputs through the appropriate handlers."""
         shift_held = False
         keys_held = input_state.keys
         if keys_held[pygame.K_LSHIFT] or keys_held[pygame.K_RSHIFT]:
@@ -67,6 +74,10 @@ class StateGameplay(State):
 
 
     def handle_left_click(self, mouse_pos, shift_held):
+        """
+        First filters left click and Shift + left click player inputs through UI elements, then unconsumed inputs
+         are turned into goals.
+        """
         world = self.game.world
         player = world.player
         skill = world.skills[player][0]
@@ -89,23 +100,14 @@ class StateGameplay(State):
 
 
     def handle_key_press(self, key, mouse_pos, shift_held):
-        if self.mouse_over_ui(mouse_pos, key):
+        """Filters key press player inputs through UI elements, then unconsumed inputs are turned into goals."""
+        if self.ui.player_text_panel_open:
+            self.ui.handle_key_input(key, shift_held)
             return
 
-        if self.ui.player_text_panel_open:
-            if key == pygame.K_RETURN:
-                self.ui.input_message()
-            elif key == pygame.K_ESCAPE:
-                self.ui.clear_message_entry()
-            elif key == pygame.K_BACKSPACE:
-                if self.ui.player_message:
-                    self.ui.player_message.pop()
-            else:
-                char = pygame_key_to_char(key, shift_held)
-                if char:
-                    self.ui.player_message.append(char)
-        else:
-            if key == pygame.K_RETURN:
+        if self.mouse_over_ui(mouse_pos, key):
+            return
+        if key == pygame.K_RETURN:
                 self.ui.player_text_panel_open = True
 
 
@@ -122,9 +124,8 @@ class StateGameplay(State):
 
     def get_hovered_target(self, mouse_pos):
         """
-        Returns the first entity who has a clickbox under the mouse cursor or None if there aren't any.
-
-        Future: fix clickbox priority (e.g. by depth, then enemy > object > item instead of first eid found.)
+        Returns the first entity that has a clickbox under the mouse cursor or None if there aren't any.
+        Not implemented yet: sort overlapping clickboxes correctly instead of first eid returned.
         """
         world = self.game.world
         for eid, clickbox_dict in sorted(world.clickbox.items()):
@@ -136,24 +137,28 @@ class StateGameplay(State):
 
 
     def update(self, input_state):
+        """The main update loop for the game simulation. All combat and gameplay logic updates through here."""
         # Setup: advance the simulation and snapshot entity positions for interpolated position sprite rendering.
         self.game.world.tick += 1
         snapshot_system(self.game.world)
 
-        # Phase 1: Generate player and AI intents, and process them into goals.
+        # Phase 1: Update action states for actors.
+        action_state_system(self.game.world)
+
+        # Phase 2: Generate player and AI intents, and process them into goals.
         self.build_player_intents(input_state)
         ai_system(self.game.world)
 
-        # Phase 2: Maintain navigation waypoints towards goals.
+        # Phase 3: Maintain navigation waypoints towards goals.
         navigation_system(self.game.world)
 
-        # Phase 3: Apply movements based on active controllers.
+        # Phase 4: Apply movements based on active controllers.
         movement_system(self.game.world)
 
-        # Phase 4: Perform goal actions when in range.
+        # Phase 5: Perform goal actions when in range.
         goal_resolution_system(self.game.world)
 
-        # Phase 5: Update animations for dynamic sprites.
+        # Phase 6: Update animations for dynamic sprites.
         animation_system(self.game.world)
 
 

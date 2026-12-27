@@ -1,7 +1,7 @@
 class Navigator:
     """
-    Navigator is a container for waypoints and relevant navigation state based on the those waypoints.
-    Actual navigation logic happens in the 'navigation_system'.
+    Navigator is a container for waypoints and relevant navigation state for an actor's current goal.
+    Actual navigation logic happens in navigation_system.
     """
     def __init__(self, actor, waypoints: list):
         self.actor = actor

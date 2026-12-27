@@ -23,6 +23,7 @@ class Facing(Enum):
 
 
 def interpolate_facing_angle(curr: int, new: int) -> int:
+    """Steps up to 'step' degrees from the current angle towards the new angle."""
     step = 10
 
     delta = (new - curr + 180) % 360 - 180
@@ -32,6 +33,7 @@ def interpolate_facing_angle(curr: int, new: int) -> int:
 
 
 def vector_to_facing_angle(direction):
+    """Converts a direction vector to an angle in degrees."""
     if direction.x == 0 and direction.y == 0:
         return 45   # Visually down/South facing
     else:
@@ -39,6 +41,7 @@ def vector_to_facing_angle(direction):
 
 
 def angle_to_facing_direction(deg):
+    """Turns the actor facing_angle into a Facing direction."""
     if -22.5 <= deg < 22.5:
         return Facing.SE
     elif 22.5 <= deg < 67.5:

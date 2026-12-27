@@ -3,7 +3,6 @@ from objects import Vec2i, Transform
 from camera import Camera
 from render_priority import RenderPriority
 from navigator import Navigator
-from controllers import WalkController, PushController
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
 from action_states import ActionState
@@ -52,13 +51,12 @@ class World:
         # action_state[eid] -> ActionState.IDLE
         self.goal = {}              # Current actor objective.
         self.footprint = {}         # The space occupying footprint of entity.
+        self.walk_speed = {}        # The speed in world units per tick at which the actor walks towards its goal.
         self.ai = {}                # Controls which goals are generated for non-playable characters.
         self.navigation = {}
-        self.walk_controller = {}   # What actors use to navigate to goal targets.
-        # walk_controller[eid] = WalkController()
-        #
-        # Handles local steering towards current navigation waypoint.
-        self.push_controller = {}
+        self.walk_controller = {}    # What actors use to navigate to goal targets. Ephemeral. Given upon
+        # entering Walk state and removed upon exiting. Handles local steering towards current navigation waypoint.
+        self.push_controller = {}    # Actors getting pushed by the push ability have this component. Ephemeral.
         self.skills = {}            # Skill slot bindings.
         # skills[eid] -> {
         #   0: "attack",    # Skill equipped to slot 1 (LMB for player)
@@ -104,6 +102,11 @@ class World:
 
 
     def load_area(self, area_map):
+        """
+        Loads the area using the given area_map metadata.
+        Loads map tile data, builds terrain sprite instances, spawns the player, centers the camera on the player, and
+        spawns enemies.
+        """
         # Loads map tiles and builds their collision and sprite instance data
         self.load_map_tiles(area_map["map_tiles"])
         terrain_instances = build_sprite_instances(self, self.terrain_sprite)
@@ -120,6 +123,8 @@ class World:
 
 
     def load_map_tiles(self, area_map):
+        """Assigns map dimensions, creates BlockerGrids, updates static occupancy of blocked tiles, and assigns terrain
+         sprite metadata."""
         self.map_tile_data = area_map
         self.map_width = len(self.map_tile_data[0])
         self.map_height = len(self.map_tile_data)
@@ -148,10 +153,24 @@ class World:
 
 
 
+    def load_enemies(self, enemy_spawns):
+        """Spawns enemies at the center of specified spawn tiles. Currently only used by the test harness scenarios."""
+        small_spawns = enemy_spawns["small"]
+        big_spawns = enemy_spawns["big"]
+
+        for tile in small_spawns:
+            self.spawn_small_enemy(tile)
+
+        for tile in big_spawns:
+            self.spawn_big_enemy(tile)
+
+
     def add_static_occupancy(self, tile):
         """
-        Increments the static occupancy count of tiles affected by static blocker being placed at (x, y) by 1.
-        This includes the tile itself, as well as cardinally adjacent tiles for 'plus' shaped entities.
+        Increments the static occupancy count of tiles affected by static blocking terrain being placed at (x, y) by 1.
+        Tiles affected by this blockage are different for different footprint shapes hence. For example, placing a
+        static blocking tile at (3, 3) also statically blocks the cardinally adjacent tiles (2, 3), (3, 2), (4, 3), and
+        (3, 4) for entities having 'plus' footprints since standing at those tiles would cause illegal overlap.
         """
         self.single_static_blockers.update_count(tile.x, tile.y, 1)
         self.plus_static_blockers.update_count(tile.x, tile.y, 1)
@@ -185,14 +204,13 @@ class World:
         self.footprint.pop(eid, None)
         self.ai.pop(eid, None)
         self.navigation.pop(eid, None)
-        self.walk_controller.pop(eid, None)
-        self.push_controller.pop(eid, None)
         self.skills.pop(eid, None)
         self.clickbox.pop(eid, None)
         self.sprite.pop(eid, None)
 
 
     def spawn_player(self, spawn_tile):
+        """Spawns the player at the spawn_tile and gives it its components."""
         eid = self.entity_manager.create()
 
         self.actor.add(eid)
@@ -200,9 +218,9 @@ class World:
         self.facing_angle[eid] = 45
         self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "plus"
+        self.walk_speed[eid] = 160
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=160)
         self.skills[eid] = {
             0: Skills.ATTACK,
         }
@@ -221,6 +239,7 @@ class World:
 
 
     def spawn_chest(self):
+        """Spawns a chest. Prototype for testing interactable objects and interact goals."""
         eid = self.entity_manager.create()
         tile = Vec2i(28, 18)
         self.object.add(eid)
@@ -239,18 +258,8 @@ class World:
         }
 
 
-    def load_enemies(self, enemy_spawns):
-        small_spawns = enemy_spawns["small"]
-        big_spawns = enemy_spawns["big"]
-
-        for tile in small_spawns:
-            self.spawn_small_enemy(tile)
-
-        for tile in big_spawns:
-            self.spawn_big_enemy(tile)
-
-
     def spawn_small_enemy(self, spawn_tile):
+        """Spawns a small enemy at spawn_tile having 'plus' footprint and gives it its components."""
         if not self.plus_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
             if self.game.debug_mode:
                 self.game.state.ui.output_message(
@@ -263,14 +272,13 @@ class World:
         self.facing_angle[eid] = 45
         self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "plus"
+        self.walk_speed[eid] = 80
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
             "think_cooldown": 36,
         }
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=80)
-        self.push_controller[eid] = PushController()
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,
@@ -288,6 +296,7 @@ class World:
 
 
     def spawn_big_enemy(self, spawn_tile):
+        """Spawns a big enemy at spawn_tile having 'big' footprint and gives it its components."""
         if not self.big_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
             if self.game.debug_mode:
                 self.game.state.ui.output_message(
@@ -300,14 +309,13 @@ class World:
         self.facing_angle[eid] = 45
         self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "big"
+        self.walk_speed[eid] = 50
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.ai[eid] = {
             "last_think": 0,
             "think_cooldown": 36,
         }
         self.navigation[eid] = Navigator(eid, [])
-        self.walk_controller[eid] = WalkController(speed=50)
-        self.push_controller[eid] = PushController()
         self.skills[eid] = {
             0: Skills.ATTACK,
             1: Skills.SHOOT,

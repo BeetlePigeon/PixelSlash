@@ -5,14 +5,17 @@ from native_wrapper import native_Vec2i
 
 
 def python_to_native_vec(v: Vec2i) -> native_Vec2i:
+    """Turns a Vec2i object into a native Vec2i object that can then be used by native logic."""
     return native_Vec2i(v.x, v.y)
 
 
 def norm(vector: Vec2i) -> int:
+    """Returns the norm (length) of a vector."""
     return round(math.sqrt(vector.x**2 + vector.y**2))
 
 
 def tile_center(tile: Vec2i) -> Vec2i:
+    """Returns the tile center in world units for the input tile."""
     return Vec2i(
         tile.x * WORLD_UNITS + WORLD_UNITS // 2,
         tile.y * WORLD_UNITS + WORLD_UNITS // 2,
@@ -20,6 +23,7 @@ def tile_center(tile: Vec2i) -> Vec2i:
 
 
 def tile_from_cpos(cpos: Vec2i) -> Vec2i:
+    """Returns the tile grid coordinates of a world position."""
     return Vec2i(
         cpos.x // WORLD_UNITS,
         cpos.y // WORLD_UNITS,
@@ -27,6 +31,7 @@ def tile_from_cpos(cpos: Vec2i) -> Vec2i:
 
 
 def scale_vec_to_mag(vector: Vec2i, target_mag: int) -> Vec2i:
+    """Scales the input vector to length of the input magnitude and returns it."""
     length = norm(vector)
 
     if length == 0 or target_mag == 0:
@@ -41,6 +46,7 @@ def scale_vec_to_mag(vector: Vec2i, target_mag: int) -> Vec2i:
 
 
 def chebyshev_distance(vec1: Vec2i, vec2: Vec2i) -> int:
+    """Returns the Chebyshev distance (number of 8-way tile steps) between two tiles."""
     return max(abs(vec1.x - vec2.x), abs(vec1.y - vec2.y))
 
 

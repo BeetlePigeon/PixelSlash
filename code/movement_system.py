@@ -9,7 +9,7 @@ from facing_utils import vector_to_facing_angle, interpolate_facing_angle
 def movement_system(world):
     """
     Sequentially processes and applies movements by controller type for entities with enabled controllers.
-    If an entity has its motion controller(s) disabled, it gets centered on its current tile.
+    If an entity has no motion controllers, it gets centered on its current tile.
     """
     process_push_controllers(world)
     process_walk_controllers(world)
@@ -17,13 +17,11 @@ def movement_system(world):
 
 
 def process_push_controllers(world):
-    for actor, controller in world.push_controller.items():
-        if not controller.enabled:
-            continue
-
+    """Experimental: processes movements for actors with a PushController."""
+    for actor, controller in list(world.push_controller.items()):
         elapsed = world.tick - controller.tick_started
-        if elapsed >= controller.tick_duration:
-            controller.reset()
+        if elapsed == controller.tick_duration:
+            del world.push_controller[actor]
             continue
 
         if elapsed >= controller.switch_tick:
@@ -52,63 +50,64 @@ def process_push_controllers(world):
 
 def process_walk_controllers(world):
     """
-    Gets the immediate destination ('waypoints[0]' or 'nav.goal_tile_center') for each actor with an
-    enabled walk_controller and moves towards it while legal to do so and budget remains.
-    Records a block when the tick movement would enter an illegal position.
-    Updates occupancy maps when applied movement transitions the actor into a new tile.
+    Gets the immediate destination ('waypoints[0]' or 'nav.goal_tile_center') for each actor with a WalkController
+    and no PushController and moves towards it while legal to do so and budget remains.
+    If movement is successful:
+        1) Updates transform.cpos to the new position.
+        2) Updates actor facing_angle based on the displacement.
+        3) Updates occupancy maps when applied movement transitions the actor into a new tile.
+        4) Updates Navigator.goal_center_reached to True when no waypoints remain.
+    Otherwise, the tick movement would have entered an illegal position:
+        1) Marks the actor's Navigator as blocked. Next tick, the navigation system can reroute or mark nav failure.
     """
     for actor in world.walk_controller:
-
         # Do not process walking for actors that are getting pushed.
         push_controller = world.push_controller.get(actor, None)
-        if push_controller and push_controller.enabled:
+        if push_controller:
             continue
 
-        process_walk_controller(world, actor)
+        controller = world.walk_controller[actor]
+        budget = controller.speed
+        nav = world.navigation[actor]
+        waypoints = nav.waypoints
 
-
-def process_walk_controller(world, actor):
-    controller = world.walk_controller[actor]
-    budget = controller.speed
-    nav = world.navigation[actor]
-    waypoints = nav.waypoints
-
-    while controller.enabled and budget > 0 and waypoints and not nav.blocked:
-        old_pos = world.transform[actor].cpos
-        next_waypoint = waypoints[0]
-        direction = next_waypoint - old_pos
-        distance = norm(direction)
-        if budget >= distance:
-            displacement = direction
-        else:
-            displacement = scale_vec_to_mag(direction, budget)
-        new_pos = old_pos + displacement
-        # If position lands on - what DDA considers - a boundary between 2 or more tiles, nudge it forward
-        # slightly so it belongs unambiguously to a single tile.
-        new_pos = nudge_past_boundary(new_pos, direction)
-        tiles_traversed = get_tiles_traversed(old_pos, new_pos)
-        footprint = world.footprint[actor]
-        center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
-        actor_tiles = {center, *wings}
-        traversed_legal = all(legal_tile(world, tile, actor_tiles, footprint) for tile in tiles_traversed)
-        if traversed_legal:
-            # Direct line path is unobstructed
-            if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
-                remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
-                add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
-            world.transform[actor].cpos = new_pos
-            curr_angle = world.facing_angle[actor]
-            target_angle = vector_to_facing_angle(displacement)
-            world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
-            budget -= norm(displacement)
-            if norm(next_waypoint - new_pos) == 0:
-                waypoints.pop(0)
-                if not waypoints:
-                    nav.goal_center_reached = True
-        else:
-            # Direct line path is obstructed, mark actor blocked. Navigation system handles block response.
-            mark_walk_controller_blocked(world, actor)
-            return
+        while budget > 0 and waypoints and not nav.blocked:
+            old_pos = world.transform[actor].cpos
+            next_waypoint = waypoints[0]
+            direction = next_waypoint - old_pos
+            distance = norm(direction)
+            if budget >= distance:
+                displacement = direction
+            else:
+                displacement = scale_vec_to_mag(direction, budget)
+            new_pos = old_pos + displacement
+            # If position lands on - what DDA considers - a boundary between 2 or more tiles, nudge it forward
+            # slightly so it belongs unambiguously to a single tile.
+            new_pos = nudge_past_boundary(new_pos, direction)
+            tiles_traversed = get_tiles_traversed(old_pos, new_pos)
+            footprint = world.footprint[actor]
+            center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+            actor_tiles = {center, *wings}
+            traversed_legal = all(legal_tile(world, tile, actor_tiles, footprint) for tile in tiles_traversed)
+            if traversed_legal:
+                # Direct line path is unobstructed
+                if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
+                    remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
+                    add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+                world.transform[actor].cpos = new_pos
+                curr_angle = world.facing_angle[actor]
+                target_angle = vector_to_facing_angle(displacement)
+                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
+                budget -= norm(displacement)
+                if norm(next_waypoint - new_pos) == 0:
+                    waypoints.pop(0)
+                    if not waypoints:
+                        nav.goal_center_reached = True
+            else:
+                # Direct line path is obstructed, mark blocked on the actor's Navigator.
+                # Navigation system handles block response next tick (reroute or record navigation failure).
+                mark_navigator_blocked(world, actor)
+                return
 
 
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
@@ -142,33 +141,21 @@ def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
     return Vec2i(x, y)
 
 
-def mark_walk_controller_blocked(world, actor):
+def mark_navigator_blocked(world, actor):
     """Updates the Navigator block state. navigation_system uses this state to build reroute waypoints next tick."""
     world.navigation[actor].blocked = True
 
 
 def center_non_moving_entities(world):
-    """
-    Centers entities whose motion controllers are ALL disabled.
-    Does NOT center entities who do not have any motion controller component.
-
-    There is currently only one motion controller to check: walk_controller.
-    When more controllers are added they need to be checked here.
-    """
+    """Centers entities who have no motion controllers."""
     for actor in world.actor:
-        all_controllers_disabled = True
+        if world.walk_controller.get(actor, None):
+            continue
 
-        walk_controller = world.walk_controller.get(actor, None)
-        push_controller = world.push_controller.get(actor, None)
+        if world.push_controller.get(actor, None):
+            continue
 
-        if walk_controller and walk_controller.enabled:
-            all_controllers_disabled = False
-
-        if push_controller and push_controller.enabled:
-            all_controllers_disabled = False
-
-        if all_controllers_disabled:
-            center_entity(world, actor)
+        center_entity(world, actor)
 
 
 def center_entity(world, actor):

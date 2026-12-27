@@ -1,5 +1,6 @@
 import pygame
 from pathlib import Path
+from chat_utils import pygame_key_to_char
 import re
 
 
@@ -25,6 +26,20 @@ class GameplayUI:
         return False
 
 
+    def handle_key_input(self, key, shift_held):
+        if key == pygame.K_RETURN:
+            self.input_message()
+        elif key == pygame.K_ESCAPE:
+            self.clear_message_entry()
+        elif key == pygame.K_BACKSPACE:
+            if self.player_message:
+                self.player_message.pop()
+        else:
+            char = pygame_key_to_char(key, shift_held)
+            if char:
+                self.player_message.append(char)
+
+
     def input_message(self):
         """
         Outputs the player message to the console and handles any developer commands the message contains, then
@@ -38,10 +53,12 @@ class GameplayUI:
 
 
     def output_message(self, message):
+        """Adds the message contents and the tick it was entered to the list of console messages."""
         self.console_messages.append((message, self.game.world.tick))
 
 
     def handle_message_command(self, message):
+        """Parses message contents for potential developer commands. Only works in developer_mode."""
         if not self.game.developer_mode:
             return
 
@@ -65,11 +82,13 @@ class GameplayUI:
 
 
     def clear_message_entry(self):
+        """Cancels the current message being typed."""
         self.player_message = []
         self.player_text_panel_open = False
 
 
     def update_ui_surface(self):
+        """Updates UI sprites and renders them to the screen."""
         if not self.console_messages and not self.player_text_panel_open:
             return
 

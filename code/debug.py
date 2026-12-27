@@ -1,8 +1,8 @@
 import pygame
+from controllers import PushController
 from objects import Vec2i
-from support import tile_from_cpos
+from support import tile_from_cpos, chebyshev_distance
 from coordinates import world_to_screen, screen_to_world
-from action_states import Idle
 from pathlib import Path
 
 
@@ -62,11 +62,11 @@ class Debug:
     def push_enemies(self):
         world = self.game.world
         player_pos = world.transform[world.player].cpos
-        for actor, controller in world.push_controller.items():
+        for actor in world.actor:
             actor_pos = world.transform[actor].cpos
-            controller.enabled = True
-            controller.direction = player_pos - actor_pos
-            controller.tick_started = world.tick
+            if chebyshev_distance(tile_from_cpos(player_pos), tile_from_cpos(actor_pos)) <= 15:
+                direction = player_pos - actor_pos
+                world.push_controller[actor] = PushController(world.tick, direction)
 
 
     def kill_all_enemies(self):
@@ -149,7 +149,8 @@ class Debug:
             f"Ticks: {self.game.world.tick}",
             f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
             f"Has gtc: {gtc}",
-            f"Player state: {self.game.world.action_state[self.game.world.player].state}"
+            f"Player goal: {self.game.world.goal.get(self.game.world.player, None)}",
+            f"Player state: {self.game.world.action_state[self.game.world.player].state}",
         ]
         y = 4
 

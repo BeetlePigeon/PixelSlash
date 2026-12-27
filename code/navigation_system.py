@@ -44,6 +44,10 @@ def navigation_system(world):
 
     Navigator object contains the state of the route such as waypoints and blockage information,
      while navigation_system owns the navigation logic.
+
+    The navigator object is tied to the active goal. When a new goal is created, the navigator state is refreshed.
+    Due to this injective relationship it would make sense to make the navigator an attribute of the goal object, but
+     things work fine as is so... whatever.¯|_(ツ)_/¯
     """
     for actor, goal in list(world.goal.items()):
         nav = world.navigation[actor]
@@ -79,6 +83,10 @@ def navigation_system(world):
 
 
 def plan_initial_route(world, actor, nav):
+    """
+    Requests initial waypoints for a new goal and if successful requests Walk action state and assigns goal_tile_center.
+    If no waypoints, this indicates a path search failure.
+    """
     nav.goal_center_reached = False
     nav.goal_tile_center = goal_tile_center(world, actor)
     waypoints = initial_waypoints(world, actor)
@@ -91,21 +99,8 @@ def plan_initial_route(world, actor, nav):
         nav.failed = True
 
 
-def realignment_waypoint(world, actor, next_waypoint):
-    curr_pos = world.transform[actor].cpos
-    curr_tile = tile_from_cpos(curr_pos)
-    center = tile_center(curr_tile)
-
-    offset = curr_pos - center
-    direction = tile_from_cpos(next_waypoint) - curr_tile
-
-    progress = max(0, offset.x * direction.x, offset.y * direction.y)
-    progress = min(progress, WORLD_UNITS // 2 - 1)
-
-    return center + direction * progress
-
-
 def initial_waypoints(world, actor):
+    """Attempts to build initial waypoints for a new goal. Empty waypoints indicates a path search failure. """
     goal = world.goal[actor]
     current_tile = tile_from_cpos(world.transform[actor].cpos)
     footprint = world.footprint[actor]
@@ -137,11 +132,11 @@ def initial_waypoints(world, actor):
 
 def reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
     """
-    Determines if a reroute is appropriate, and if it is, builds waypoints using A*.
+    Determines if a reroute is appropriate, and if it is, builds waypoints using A*. An empty list indicates
+     that a reroute is not allowed or that the path search failed.
     Reroutes being appropriate are a function of the actor and goal. In particular, the player has different rules
-     for when reroutes are allowed than other NPCS.
-    A* may fail and in that case an empty list is returned indicating a path search failure.
-    Waypoints are tile centers in world units.
+     for when reroutes are allowed compared to other NPCS.
+    Reroute waypoints are tile centers in world units, but realignment waypoints can be off-center.
     """
     current_tile = tile_from_cpos(world.transform[actor].cpos)
     goal = world.goal[actor]
@@ -177,7 +172,39 @@ def reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
                 return waypoints
 
 
+def realignment_waypoint(world, actor, next_waypoint):
+    """
+    Creates a waypoint within the actor's tile that allows them to align with their next waypoint so traversal
+    is guaranteed (barring new dynamic obstructions).
+    For example if an actor is moving south in tile (0, 0) and gets obstructed (e.g. at (512, 812)) and the first
+    reroute waypoint is the center of the southeast adjacent tile, then traversing from the current actor's position
+    may re-encounter the south blocked tile. This is due to the path searches only checking placement legality,
+    not LOS. The realignment waypoint created would be 300 units southeast of the current tile center. This guarantees
+    that the actor upon reaching this waypoint is lined up perfectly to transition to the next waypoint.
+
+    This not only helps congestion but visually drastically reduces stuttering from actors bumping into each other.
+    This is a very useful fix! DO NOT REMOVE.
+    """
+    curr_pos = world.transform[actor].cpos
+    curr_tile = tile_from_cpos(curr_pos)
+    center = tile_center(curr_tile)
+
+    offset = curr_pos - center
+    direction = tile_from_cpos(next_waypoint) - curr_tile
+
+    progress = max(0, offset.x * direction.x, offset.y * direction.y)
+    progress = min(progress, WORLD_UNITS // 2 - 1)
+
+    return center + direction * progress
+
+
 def is_walkable(world, actor, start, end):
+    """
+    Does a LOS check using get_tiles_traversed and checks those tiles for legality, then returns True if
+    the entire set is legal which indicates that an actor can move from (center of) start tile to end tile.
+    Used for path smoothing. Since actors are often off-center, realignment waypoint ensures that they can actually
+    reach the next of the smoothed waypoints.
+    """
     traversed = get_tiles_traversed(start, end, check_corners=True)
     footprint = world.footprint[actor]
     center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
@@ -186,6 +213,10 @@ def is_walkable(world, actor, start, end):
 
 
 def smooth_waypoints(world, actor, waypoints):
+    """
+    Uses LOS algorithm in is_walkable to reduce waypoints to the minimum required for the original path to succeed.
+    This allows actors to try and move between tile centers of tiles that are non-adjacent.
+    """
     if len(waypoints) <= 1:
         return waypoints
 
@@ -210,8 +241,9 @@ def smooth_waypoints(world, actor, waypoints):
 def engagement_waypoints(world, actor, start_tile, target_tile, footprint, player=False):
     """
     Uses multiple goal A* (unbounded) to find a path to a viable engagement position.
-    As opposed to the npc_engagement_waypoints function, this has a more permissive max expansion count
-     and strictly chooses the closest legal engagement tile to the player.
+    max_expansions: the maximum number of nodes that may be expanded during the path search.
+    weight: a tuning parameter that is used to determine preference in goal tile. Higher values prefers tiles
+     closer to the target while lower values prefers tiles closer to the actor.
     """
     if player:
         max_expansions = player_engagement_max_expansions
@@ -227,6 +259,12 @@ def engagement_waypoints(world, actor, start_tile, target_tile, footprint, playe
 
 
 def avoidance_waypoints(world, actor, start_tile, target_tile, footprint, player=False):
+    """
+    Uses bounded single goal A* to find a path to the tile that is closest to the goal tile within the bounded box.
+
+    player_strategic_avoidance_radius defines the radius of the bounding box around the player to check.
+    npc_strategic_avoidance_radius defines the radius of the bounding box around the player to check.
+    """
     if player:
         radius = player_strategic_avoidance_radius
     else:

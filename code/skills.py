@@ -5,16 +5,19 @@ from goal_utils import Goal, GoalMode, set_goal
 
 @dataclass(frozen=True)
 class Skill:
-    state: State
+    """Per skill metadata."""
+    state: type[State]
     completion_range: int       # Minimum tile range from actor tile to target tile, inclusive.
 
 
 class Skills:
-    ATTACK = Skill(state=Attack(), completion_range=3)
-    SHOOT = Skill(state=Attack(), completion_range=15)
+    """Storage for all skills and their metadata."""
+    ATTACK = Skill(state=Attack, completion_range=3)
+    SHOOT = Skill(state=Attack, completion_range=15)
 
 
 def try_start_skill(world, actor, skill, target=None):
+    """Tries to initiate a skill goal. It must first pass checks in can_start_skill."""
     if can_start_skill(world, actor, skill, target):
         goal = Goal(mode=GoalMode.USE_SKILL, target=target, skill=skill)
         set_goal(world, actor, goal)
@@ -34,6 +37,7 @@ def can_start_skill(world, actor, skill, target=None):
 
 
 def try_use_skill(world, actor, skill, target=None):
+    """Called during goal resolution to attempt skill execution. If passes can_use_skill checks, executes the skill."""
     if can_use_skill(world, actor, skill, target):
         use_skill(world, actor, skill, target)
     else:
@@ -49,4 +53,5 @@ def can_use_skill(world, actor, skill, target=None):
 
 
 def use_skill(world, actor, skill, target=None):
+    """Executes the goal skill."""
     world.action_state[actor].request_transition(world, actor, Attack())
