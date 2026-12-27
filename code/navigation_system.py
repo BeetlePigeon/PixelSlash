@@ -69,7 +69,7 @@ def navigation_system(world):
                     nav.goal_tile_center = new_goal_tile_center
                     nav.goal_center_reached = False
             else:
-                nav.failed = True
+                mark_navigation_failure(nav)
             continue
 
         if not nav.initial_route_planned:
@@ -96,7 +96,7 @@ def plan_initial_route(world, actor, nav):
         nav.waypoints = waypoints
         world.action_state[actor].request_transition(world, actor, Walk())
     else:
-        nav.failed = True
+        mark_navigation_failure(nav)
 
 
 def initial_waypoints(world, actor):
@@ -130,7 +130,12 @@ def initial_waypoints(world, actor):
     return waypoints
 
 
-def reroute_waypoints(world, actor) -> list[Vec2i] | None | str:
+def mark_navigation_failure(navigator):
+    navigator.failed = True
+    navigator.waypoints.clear()
+
+
+def reroute_waypoints(world, actor):
     """
     Determines if a reroute is appropriate, and if it is, builds waypoints using A*. An empty list indicates
      that a reroute is not allowed or that the path search failed.
@@ -214,8 +219,8 @@ def is_walkable(world, actor, start, end):
 
 def smooth_waypoints(world, actor, waypoints):
     """
-    Uses LOS algorithm in is_walkable to reduce waypoints to the minimum required for the original path to succeed.
-    This allows actors to try and move between tile centers of tiles that are non-adjacent.
+    Uses LOS algorithm in is_walkable to greedily smooth the path and reduce total number of waypoints.
+    This also allows actors to try and move between tile centers of tiles that are non-adjacent.
     """
     if len(waypoints) <= 1:
         return waypoints

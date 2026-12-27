@@ -1,4 +1,3 @@
-from action_states import Idle
 from support import norm, scale_vec_to_mag, tile_from_cpos, tile_center, get_tiles_traversed
 from occupancy_utils import get_footprint_tiles, legal_tile, add_dynamic_occupancy, remove_dynamic_occupancy
 from objects import Vec2i
@@ -8,7 +7,7 @@ from facing_utils import vector_to_facing_angle, interpolate_facing_angle
 
 def movement_system(world):
     """
-    Sequentially processes and applies movements by controller type for entities with enabled controllers.
+    Sequentially processes and applies movements by controller type for entities with controllers.
     If an entity has no motion controllers, it gets centered on its current tile.
     """
     process_push_controllers(world)
@@ -60,13 +59,11 @@ def process_walk_controllers(world):
     Otherwise, the tick movement would have entered an illegal position:
         1) Marks the actor's Navigator as blocked. Next tick, the navigation system can reroute or mark nav failure.
     """
-    for actor in world.walk_controller:
+    for actor, controller in world.walk_controller.items():
         # Do not process walking for actors that are getting pushed.
-        push_controller = world.push_controller.get(actor, None)
-        if push_controller:
+        if actor in world.push_controller:
             continue
 
-        controller = world.walk_controller[actor]
         budget = controller.speed
         nav = world.navigation[actor]
         waypoints = nav.waypoints
@@ -95,10 +92,11 @@ def process_walk_controllers(world):
                     remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
                     add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
                 world.transform[actor].cpos = new_pos
-                curr_angle = world.facing_angle[actor]
-                target_angle = vector_to_facing_angle(displacement)
-                world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
-                budget -= norm(displacement)
+                if displacement.x or displacement.y:
+                    curr_angle = world.facing_angle[actor]
+                    target_angle = vector_to_facing_angle(displacement)
+                    world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
+                    budget -= norm(displacement)
                 if norm(next_waypoint - new_pos) == 0:
                     waypoints.pop(0)
                     if not waypoints:
@@ -107,7 +105,7 @@ def process_walk_controllers(world):
                 # Direct line path is obstructed, mark blocked on the actor's Navigator.
                 # Navigation system handles block response next tick (reroute or record navigation failure).
                 mark_navigator_blocked(world, actor)
-                return
+                break
 
 
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:
@@ -149,10 +147,7 @@ def mark_navigator_blocked(world, actor):
 def center_non_moving_entities(world):
     """Centers entities who have no motion controllers."""
     for actor in world.actor:
-        if world.walk_controller.get(actor, None):
-            continue
-
-        if world.push_controller.get(actor, None):
+        if actor in world.walk_controller or actor in world.push_controller:
             continue
 
         center_entity(world, actor)

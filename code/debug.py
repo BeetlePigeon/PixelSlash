@@ -61,8 +61,9 @@ class Debug:
 
     def push_enemies(self):
         world = self.game.world
-        player_pos = world.transform[world.player].cpos
-        for actor in world.actor:
+        player = world.player
+        player_pos = world.transform[player].cpos
+        for actor in world.ai:
             actor_pos = world.transform[actor].cpos
             if chebyshev_distance(tile_from_cpos(player_pos), tile_from_cpos(actor_pos)) <= 15:
                 direction = player_pos - actor_pos

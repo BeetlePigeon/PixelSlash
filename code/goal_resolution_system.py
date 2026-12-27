@@ -61,5 +61,8 @@ def attempt_goal(world, actor):
         if actor_is_ai:
             world.ai[actor]["last_think"] = world.tick
 
-        try_use_skill(world, actor, goal.skill, target=goal.target)
+        success = try_use_skill(world, actor, goal.skill, target=goal.target)
         clear_goal(world, actor)
+
+        if not success:
+            world.action_state[actor].request_transition(world, actor, Idle())

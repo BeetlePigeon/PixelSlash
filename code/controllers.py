@@ -1,5 +1,5 @@
 class WalkController:
-    """"
+    """
     WalkController stores the speed in world units at which its actor locomotes towards goals.
     Actors are given an ephemeral WalkController upon entering Walk state, and are taken away upon exiting Walk state.
     """

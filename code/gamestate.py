@@ -96,7 +96,9 @@ class StateGameplay(State):
             goal = Goal(mode=GoalMode.INTERACT, target=target)
             set_goal(world, actor=player, goal=goal)
         else:
-            try_start_skill(world, world.player, world.skills[world.player][0], target)
+            success = try_start_skill(world, world.player, world.skills[world.player][0], target)
+            if not success:
+                print("You can't use this now.")
 
 
     def handle_key_press(self, key, mouse_pos, shift_held):

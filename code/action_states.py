@@ -67,8 +67,10 @@ class Walk(State):
     def can_transition(self, state):
         return state in {Idle, Attack}
 
+
     def enter(self, world, actor):
         world.walk_controller[actor] = WalkController(world.walk_speed[actor])
+
 
     def exit(self, world, actor):
         del world.walk_controller[actor]
@@ -80,14 +82,22 @@ class Attack(State):
         try_use_skill during goal_resolution_system's call to attempt_goal
     """
     animation_str = "attack"
+    duration_ticks = 21
+    def __init__(self, target, skill):
+        self.target = target
+        self.skill = skill
+
+
     def can_transition(self, state):
-        return state in {Idle, Walk}
+        return state in {Idle}
+
 
     def update(self, world, actor):
         action = world.action_state[actor]
         elapsed = action.elapsed(world.tick)
-        if elapsed == 20:
+        if elapsed == self.duration_ticks:
             world.action_state[actor].request_transition(world, actor, Idle())
+
 
     def exit(self, world, actor):
         print(f"{actor} attack: tick {world.tick}")
