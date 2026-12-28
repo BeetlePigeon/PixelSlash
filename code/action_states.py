@@ -1,4 +1,6 @@
-from controllers import WalkController
+from support import tile_from_cpos, chebyshev_distance
+from controllers import WalkController, PushController
+from skill_events import StateTransition, DamageRelease, StartPull
 
 
 class ActionState:
@@ -48,6 +50,41 @@ class State:
         pass
 
 
+class SkillState(State):
+    def __init__(self, target, skill):
+        self.target = target
+        self.skill = skill
+
+
+    def update(self, world, actor):
+        elapsed = world.action_state[actor].elapsed(world.tick)
+        events = self.skill.events.get(elapsed, ())
+        for event in events:
+            match event:
+                case StateTransition():
+                    world.action_state[actor].request_transition(world, actor, event.state())
+
+                case DamageRelease():
+                    print(f"Dealt {event.damage_amount} to {self.target} on tick {world.tick}.")
+
+                case StartPull():
+                    caster_pos = world.transform[actor].cpos
+                    for target in world.actor:
+                        if target == actor:
+                            continue
+                        target_pos = world.transform[target].cpos
+                        if chebyshev_distance(tile_from_cpos(caster_pos), tile_from_cpos(target_pos)) <= 15:
+                            direction = caster_pos - target_pos
+                            world.push_controller[target] = PushController(
+                                event.push_speed,
+                                event.pull_speed,
+                                event.tick_duration,
+                                event.switch_tick,
+                                world.tick,
+                                direction
+                            )
+
+
 class Idle(State):
     """
     Can be requested by the following systems and logic:
@@ -58,7 +95,7 @@ class Idle(State):
     """
     animation_str = "idle"
     def can_transition(self, state):
-        return state in {Walk, Attack}
+        return state in {Walk, Attack, Push}
 
 
 class Walk(State):
@@ -68,7 +105,7 @@ class Walk(State):
     """
     animation_str = "walk"
     def can_transition(self, state):
-        return state in {Idle, Attack}
+        return state in {Idle, Attack, Push}
 
 
     def enter(self, world, actor):
@@ -79,18 +116,12 @@ class Walk(State):
         del world.walk_controller[actor]
 
 
-class Attack(State):
+class Attack(SkillState):
     """
     Can be requested by the following systems and logic:
         try_use_skill during goal_resolution_system's call to attempt_goal
     """
     animation_str = "attack"
-    duration_ticks = 21
-    def __init__(self, target, skill):
-        self.target = target
-        self.skill = skill
-
-
     def can_accept_goal(self, goal, elapsed):
         return False
 
@@ -99,12 +130,15 @@ class Attack(State):
         return state in {Idle}
 
 
-    def update(self, world, actor):
-        action = world.action_state[actor]
-        elapsed = action.elapsed(world.tick)
-        if elapsed == self.duration_ticks:
-            world.action_state[actor].request_transition(world, actor, Idle())
+class Push(SkillState):
+    """
+    Can be requested by the following systems and logic:
+        try_use_skill during goal_resolution_system's call to attempt_goal
+    """
+    animation_str = "idle"
+    def can_accept_goal(self, goal, elapsed):
+        return False
 
 
-    def exit(self, world, actor):
-        print(f"{actor} attack: tick {world.tick}")
+    def can_transition(self, state):
+        return state in {Idle}

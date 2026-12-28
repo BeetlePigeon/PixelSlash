@@ -1,6 +1,5 @@
 from goal_utils import in_range_of_goal, clear_goal, GoalMode
-from skills import try_use_skill
-from action_states import Idle
+from skill_utils import try_use_skill
 
 
 def goal_resolution_system(world):
@@ -60,6 +59,4 @@ def attempt_goal(world, actor):
             world.ai[actor]["last_think"] = world.tick
 
         clear_goal(world, actor)
-        success = try_use_skill(world, actor, goal.skill, target=goal.target)
-        if not success:
-            world.action_state[actor].request_transition(world, actor, Idle())
+        try_use_skill(world, actor, goal.skill, target=goal.target)

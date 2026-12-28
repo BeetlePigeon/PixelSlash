@@ -31,8 +31,6 @@ class Debug:
                     self.game.single_tick_step_requested = True
                 if key == pygame.K_n:
                     self.clear_console_messages()
-                if key == pygame.K_x:
-                    self.push_enemies()
                 if key == pygame.K_f:
                     self.debug_spawn_small_enemy(input_state.mouse_pos)
                 if key == pygame.K_g:
@@ -57,17 +55,6 @@ class Debug:
 
     def clear_console_messages(self):
         self.game.state.ui.console_messages = []
-
-
-    def push_enemies(self):
-        world = self.game.world
-        player = world.player
-        player_pos = world.transform[player].cpos
-        for actor in world.ai:
-            actor_pos = world.transform[actor].cpos
-            if chebyshev_distance(tile_from_cpos(player_pos), tile_from_cpos(actor_pos)) <= 15:
-                direction = player_pos - actor_pos
-                world.push_controller[actor] = PushController(world.tick, direction)
 
 
     def kill_all_nonplayers(self):

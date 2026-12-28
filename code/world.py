@@ -222,6 +222,8 @@ class World:
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.skills[eid] = {
             0: Skills.ATTACK,
+            1: Skills.SHOOT,
+            2: Skills.PUSH,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["player_idle_s_0"],

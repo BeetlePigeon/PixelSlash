@@ -1,5 +1,5 @@
-from goal_utils import Goal, GoalMode, set_goal
-from skills import try_start_skill
+from goal_utils import Goal, set_goal
+from skill_utils import try_start_skill
 from enum import Enum, auto
 from constants import WORLD_UNITS
 from objects import Vec2i

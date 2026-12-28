@@ -59,7 +59,8 @@ class GoalMode(Enum):
 
 def set_goal(world, actor, goal):
     """
-    Sets the goal of the actor and gives them a new Navigator.
+    If the actor's current action state allows them to set the requested goal, then sets that goal, gives them a new
+     Navigator, and returns True. Otherwise, returns False.
 
     Goals span a period of time and describe what the actor is trying to accomplish in the future.
     An actor can only have one goal at a time.
@@ -72,8 +73,11 @@ def set_goal(world, actor, goal):
     """
     action_state = world.action_state[actor]
     elapsed = action_state.elapsed(world.tick)
-    if action_state.state.can_accept_goal(goal, elapsed):
-        world.goal[actor] = goal
+    if not action_state.state.can_accept_goal(goal, elapsed):
+        return False
+
+    world.goal[actor] = goal
+    return True
 
 
 def in_range_of_goal(world, actor):
