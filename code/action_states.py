@@ -1,6 +1,6 @@
 from support import tile_from_cpos, chebyshev_distance
-from controllers import WalkController, PushController
-from skill_events import StateTransition, DamageRelease, StartPull
+from controllers import WalkController, PushController, DashController
+from skill_events import StateTransition, DamageRelease, StartDash, StartPull
 
 
 class ActionState:
@@ -50,10 +50,50 @@ class State:
         pass
 
 
+class Idle(State):
+    """
+    Can be requested by the following systems and logic:
+        Attack action state upon exiting
+        goal_resolution_system upon navigator failure
+        attempt_goal after clearing GoalMode.WALK and GoalMode.INTERACT goals
+
+    """
+    animation_str = "idle"
+    def can_transition(self, state: type[State]):
+        return state in {Walk} or issubclass(state, SkillState)
+
+
+class Walk(State):
+    """
+    Can be requested by the following systems and logic:
+        plan_initial_route upon successful initial waypoint generation
+    """
+    animation_str = "walk"
+    def can_transition(self, state):
+        return state in {Idle}
+
+
+    def enter(self, world, actor):
+        world.walk_controller[actor] = WalkController(world.walk_speed[actor])
+
+
+    def exit(self, world, actor):
+        del world.walk_controller[actor]
+
+
 class SkillState(State):
-    def __init__(self, target, skill):
+    def __init__(self, position, target, skill):
+        self.position = position
         self.target = target
         self.skill = skill
+
+
+    def can_accept_goal(self, goal, elapsed):
+        return False
+
+
+    def can_transition(self, state):
+        return state in {Idle}
 
 
     def update(self, world, actor):
@@ -66,6 +106,13 @@ class SkillState(State):
 
                 case DamageRelease():
                     print(f"Dealt {event.damage_amount} to {self.target} on tick {world.tick}.")
+
+                case StartDash():
+                    speed = world.walk_speed[actor] * 4
+                    caster_pos = world.transform[actor].cpos
+                    target_pos = world.transform[self.target].cpos
+                    direction = target_pos - caster_pos
+                    world.dash_controller[actor] = DashController(speed, direction)
 
                 case StartPull():
                     caster_pos = world.transform[actor].cpos
@@ -85,49 +132,22 @@ class SkillState(State):
                             )
 
 
-class Idle(State):
-    """
-    Can be requested by the following systems and logic:
-        Attack action state upon exiting
-        goal_resolution_system upon navigator failure
-        attempt_goal after clearing GoalMode.WALK and GoalMode.INTERACT goals
-
-    """
-    animation_str = "idle"
-    def can_transition(self, state):
-        return state in {Walk, Attack, Push}
-
-
-class Walk(State):
-    """
-    Can be requested by the following systems and logic:
-        plan_initial_route upon successful initial waypoint generation
-    """
-    animation_str = "walk"
-    def can_transition(self, state):
-        return state in {Idle, Attack, Push}
-
-
-    def enter(self, world, actor):
-        world.walk_controller[actor] = WalkController(world.walk_speed[actor])
-
-
-    def exit(self, world, actor):
-        del world.walk_controller[actor]
-
-
 class Attack(SkillState):
     """
     Can be requested by the following systems and logic:
         try_use_skill during goal_resolution_system's call to attempt_goal
     """
     animation_str = "attack"
-    def can_accept_goal(self, goal, elapsed):
-        return False
 
 
-    def can_transition(self, state):
-        return state in {Idle}
+class Dash(SkillState):
+    """
+    Can be requested by the following systems and logic:
+        try_use_skill during goal_resolution_system's call to attempt_goal
+    """
+    animation_str = "walk"
+    def exit(self, world, actor):
+        del world.dash_controller[actor]
 
 
 class Push(SkillState):
@@ -136,9 +156,3 @@ class Push(SkillState):
         try_use_skill during goal_resolution_system's call to attempt_goal
     """
     animation_str = "idle"
-    def can_accept_goal(self, goal, elapsed):
-        return False
-
-
-    def can_transition(self, state):
-        return state in {Idle}

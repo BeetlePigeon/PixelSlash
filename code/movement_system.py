@@ -10,8 +10,9 @@ def movement_system(world):
     Sequentially processes and applies movements by controller type for entities with controllers.
     If an entity has no motion controllers, it gets centered on its current tile.
     """
-    process_push_controllers(world)
     process_walk_controllers(world)
+    process_push_controllers(world)
+    process_dash_controllers(world)
     center_non_moving_entities(world)
 
 
@@ -106,6 +107,29 @@ def process_walk_controllers(world):
                 # Navigation system handles block response next tick (reroute or record navigation failure).
                 mark_navigator_blocked(world, actor)
                 break
+
+
+def process_dash_controllers(world):
+    """Experimental: processes movements for actors with a PushController."""
+    for actor, controller in list(world.dash_controller.items()):
+        direction = controller.direction
+        budget = controller.speed
+        old_pos = world.transform[actor].cpos
+        displacement = scale_vec_to_mag(direction, budget)
+        new_pos = old_pos + displacement
+        new_pos = nudge_past_boundary(new_pos, direction)
+        new_tile = tile_from_cpos(new_pos)
+        footprint = world.footprint[actor]
+        center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+        actor_tiles = {center, *wings}
+        if legal_tile(world, new_tile, actor_tiles, footprint):
+            if tile_from_cpos(new_pos) != tile_from_cpos(old_pos):
+                remove_dynamic_occupancy(world, tile_from_cpos(old_pos), footprint)  # Remove footprint from old tile
+                add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+            world.transform[actor].cpos = new_pos
+            curr_angle = world.facing_angle[actor]
+            target_angle = vector_to_facing_angle(displacement)
+            world.facing_angle[actor] = interpolate_facing_angle(curr_angle, target_angle)
 
 
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:

@@ -20,8 +20,13 @@ class DamageRelease(SkillEvent):
 
 
 @dataclass(frozen=True)
+class StartDash(SkillEvent):
+    pass
+
+
+@dataclass(frozen=True)
 class StartPull(SkillEvent):
-    push_speed: int = 900
-    pull_speed: int = 10
-    tick_duration: int = 174
-    switch_tick: int = 160
+    push_speed: int
+    pull_speed: int
+    tick_duration: int
+    switch_tick: int

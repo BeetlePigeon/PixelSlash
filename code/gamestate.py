@@ -95,7 +95,7 @@ class StateGameplay(State):
             goal = Goal.interact(world=world, target=target)
             set_goal(world, actor=player, goal=goal)
         else:
-            skill = world.skills[player][2]
+            skill = world.skills[player][3]
             success = try_start_skill(world, player, skill, target=target)
             if not success:
                 print("You can't use this now.")

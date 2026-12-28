@@ -59,4 +59,4 @@ def attempt_goal(world, actor):
             world.ai[actor]["last_think"] = world.tick
 
         clear_goal(world, actor)
-        try_use_skill(world, actor, goal.skill, target=goal.target)
+        try_use_skill(world, actor, goal.skill, position=goal.position, target=goal.target)

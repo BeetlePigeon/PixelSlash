@@ -23,20 +23,20 @@ def can_start_skill(world, actor, position, target, skill):
     return True
 
 
-def try_use_skill(world, actor, skill, target=None):
+def try_use_skill(world, actor, skill, position=None, target=None):
     """
     Called during goal resolution to attempt skill execution. If passes can_use_skill checks, executes the skill.
     Returns True if skill use is successful and False otherwise.
     """
-    if can_use_skill(world, actor, skill, target):
-        use_skill(world, actor, skill, target)
+    if can_use_skill(world, actor, skill, position, target):
+        use_skill(world, actor, skill, position, target)
         return True
     else:
         print(f"Actor {actor}'s use of {skill} failed against target {target}.")
         return False
 
 
-def can_use_skill(world, actor, skill, target=None):
+def can_use_skill(world, actor, skill, position, target):
     """
     Determines if the skill can be executed now (target is still alive, sufficient user resources, etc.)
     There will probably be a lot of overlap between this and can_start_skill.
@@ -44,9 +44,9 @@ def can_use_skill(world, actor, skill, target=None):
     return True
 
 
-def use_skill(world, actor, skill, target=None):
+def use_skill(world, actor, skill, position, target):
     """Executes the goal skill. Updates actor facing_angle to face the target if there is one."""
-    world.action_state[actor].request_transition(world, actor, skill.starting_state(target, skill))
+    world.action_state[actor].request_transition(world, actor, skill.starting_state(position, target, skill))
     if target:
         target_direction = world.transform[target].cpos - world.transform[actor].cpos
         world.facing_angle[actor] = vector_to_facing_angle(target_direction)

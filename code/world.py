@@ -55,6 +55,7 @@ class World:
         self.walk_controller = {}    # What actors use to navigate to goal targets. Ephemeral. Given upon
         # entering Walk state and removed upon exiting. Handles local steering towards current navigation waypoint.
         self.push_controller = {}    # Actors getting pushed by the push ability have this component. Ephemeral.
+        self.dash_controller = {}    # Actors actively dashing have this component. Ephemeral.
         self.skills = {}            # Skill slot bindings.
         # skills[eid] -> {
         #   0: "attack",    # Skill equipped to slot 1 (LMB for player)
@@ -204,6 +205,7 @@ class World:
         self.ai.pop(eid, None)
         self.walk_controller.pop(eid, None)
         self.push_controller.pop(eid, None)
+        self.dash_controller.pop(eid, None)
         self.skills.pop(eid, None)
         self.clickbox.pop(eid, None)
         self.sprite.pop(eid, None)
@@ -224,6 +226,7 @@ class World:
             0: Skills.ATTACK,
             1: Skills.SHOOT,
             2: Skills.PUSH,
+            3: Skills.DASH,
         }
         self.sprite[eid] = {
             "image_metadata": self.game.asset_manager.image_metadata["player_idle_s_0"],

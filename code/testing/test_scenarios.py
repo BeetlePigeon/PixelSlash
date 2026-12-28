@@ -94,12 +94,16 @@ chaotic_battle = {
     "area_map": "collapse_scenario_map",
     "enemy_positions": chaotic_battle_spawns(),
     "inputs": {
-            6: [("move_mouse", (100, 440))],
+            1: [("move_mouse", (50, 40))],
+            2: [("mouse_press", 0)],
+            3: [("mouse_release", 0)],
+            6: [("move_mouse", (200, 250))],
             7: [("mouse_press", 0)],
             8: [("mouse_release", 0)],
-            80: [("move_mouse", (200, 250))],
-            81: [("mouse_press", 0)],
-            82: [("mouse_release", 0)],
+            252: [("move_mouse", (100, 440))],
+            253: [("mouse_press", 0)],
+            254: [("mouse_release", 0)],
+
         }
     }
 

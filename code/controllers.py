@@ -16,3 +16,9 @@ class PushController:
         self.switch_tick = switch_tick      # The tick where pulling stops and pushing starts.
         self.tick_started = tick_started    # The tick the controller was assigned to the actor.
         self.direction = direction          # The direction from the caster to the actor assigned the controller.
+
+
+class DashController:
+    def __init__(self, speed, direction):
+        self.speed = speed
+        self.direction = direction
