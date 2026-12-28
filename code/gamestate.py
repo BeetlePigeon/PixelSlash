@@ -80,7 +80,6 @@ class StateGameplay(State):
         """
         world = self.game.world
         player = world.player
-        skill = world.skills[player][0]
 
         if self.mouse_over_ui(mouse_pos, "LMB"):
             return
@@ -88,7 +87,7 @@ class StateGameplay(State):
         world_pos = screen_to_world(Vec2i(mouse_pos[0], mouse_pos[1]), world.world_camera.position, self.game.display.internal_size)
         target = self.get_hovered_target(mouse_pos)
 
-        if not target:
+        if target is None:
             walk_destination = tile_center(tile_from_cpos(world_pos))
             goal = Goal.walk(position=walk_destination)
             set_goal(world, actor=player, goal=goal)
@@ -96,7 +95,6 @@ class StateGameplay(State):
             goal = Goal.interact(world=world, target=target)
             set_goal(world, actor=player, goal=goal)
         else:
-            player=world.player
             skill = world.skills[player][0]
             success = try_start_skill(world, player, skill, target=target)
             if not success:

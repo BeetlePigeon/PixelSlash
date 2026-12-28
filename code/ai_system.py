@@ -17,7 +17,7 @@ class ThinkChoices(Enum):
 THINK_CHOICE_WEIGHTS = {
     ThinkChoices.DO_NOTHING: 1,
     ThinkChoices.WALK_RANDOM: 2,
-    ThinkChoices.RUN_AWAY: 5,
+    ThinkChoices.RUN_AWAY: 0,
     ThinkChoices.USE_SKILL: 0,
 }
 
@@ -38,7 +38,7 @@ def set_ai_goal(world, actor, choice):
 
     elif choice == ThinkChoices.WALK_RANDOM:
         curr_tile = tile_from_cpos(world.transform[actor].cpos)
-        tile_move = Vec2i(random.randint(1, 10), random.randint(1, 10))
+        tile_move = Vec2i(random.randint(-10, 10), random.randint(-10, 10))
         walk_position = tile_center(tile_move + curr_tile)
         goal = Goal.walk(position=walk_position)
 
@@ -56,7 +56,6 @@ def set_ai_goal(world, actor, choice):
         success = try_start_skill(world, actor, skill, target=world.player)
         if not success:
             print(f"Actor {actor} can't use {skill} now.")
-        goal = Goal.use_skill(skill, position=None, target=world.player)
 
     if goal:
         set_goal(world, actor, goal)

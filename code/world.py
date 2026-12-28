@@ -218,7 +218,7 @@ class World:
         self.facing_angle[eid] = 45
         self.action_state[eid] = ActionState(self.tick)
         self.footprint[eid] = "plus"
-        self.walk_speed[eid] = 160
+        self.walk_speed[eid] = 200
         add_dynamic_occupancy(self, spawn_tile, self.footprint[eid])
         self.skills[eid] = {
             0: Skills.ATTACK,

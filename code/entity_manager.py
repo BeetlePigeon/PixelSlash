@@ -1,3 +1,6 @@
+from goal_utils import clear_goal
+
+
 class EntityManager:
     def __init__(self):
         self.next_id = 1
@@ -15,6 +18,12 @@ class EntityManager:
 
 
     def cleanup(self, world):
+        if not self.dead:
+            return
+
+        for actor, goal in list(world.goal.items()):
+            if goal.target and goal.target in self.dead:
+                clear_goal(world, actor)
         for eid in self.dead:
             world.delete_entity(eid)
         self.dead.clear()

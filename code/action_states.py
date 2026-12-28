@@ -32,6 +32,9 @@ class ActionState:
 
 
 class State:
+    def can_accept_goal(self, goal, elapsed):
+        return True
+
     def can_transition(self, state):
         pass
 
@@ -86,6 +89,10 @@ class Attack(State):
     def __init__(self, target, skill):
         self.target = target
         self.skill = skill
+
+
+    def can_accept_goal(self, goal, elapsed):
+        return False
 
 
     def can_transition(self, state):

@@ -1,5 +1,6 @@
 from objects import Vec2i
 from support import tile_from_cpos, chebyshev_distance
+from action_states import Idle
 from enum import Enum, auto
 from navigator import Navigator
 
@@ -69,7 +70,10 @@ def set_goal(world, actor, goal):
     mode: Is either GoalMode.WALK, GoalMode.INTERACT or GoalMode.USE_SKILL.
     skill: The skill to be used when mode is set to GoalMode.USE_SKILL.
     """
-    world.goal[actor] = goal
+    action_state = world.action_state[actor]
+    elapsed = action_state.elapsed(world.tick)
+    if action_state.state.can_accept_goal(goal, elapsed):
+        world.goal[actor] = goal
 
 
 def in_range_of_goal(world, actor):
@@ -92,26 +96,9 @@ def in_range_of_goal(world, actor):
 
 
 def clear_goal(world, actor):
-    """Removes the actor's goal."""
+    """Removes the actor's goal and requests Idle state."""
     del world.goal[actor]
-
-
-def get_goal_completion_range(world, mode, target, skill) -> int:
-    """
-    Returns the maximum tile distance the actor can be from the target to initiate the goal action.
-
-    For 'walk' it's 0.
-    For 'interact' it's determined by the interactable object.
-    For 'use_skill' it's determined by the skill.
-    """
-    if mode == GoalMode.WALK:
-        completion_range = 0
-    if mode == GoalMode.INTERACT:
-        completion_range = world.object_interact_range[target]
-    if mode == GoalMode.USE_SKILL:
-        completion_range = skill.completion_range
-
-    return completion_range
+    world.action_state[actor].request_transition(world, actor, Idle())
 
 
 def all_tiles_in_completion_range(world, actor) -> list[Vec2i]:

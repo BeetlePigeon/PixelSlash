@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from action_states import State, Attack
-from goal_utils import Goal, GoalMode, set_goal
+from goal_utils import Goal, set_goal
+from facing_utils import vector_to_facing_angle
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,7 @@ def try_start_skill(world, actor, skill, position=None, target=None):
     If can_start_skill checks succeed, return True, otherwise False.
     """
     if can_start_skill(world, actor, position, target, skill):
-        goal = Goal.use_skill(skill=skill, position=None, target=target)
+        goal = Goal.use_skill(skill=skill, position=position, target=target)
         set_goal(world, actor, goal)
         return True
     else:
@@ -59,5 +60,8 @@ def can_use_skill(world, actor, skill, target=None):
 
 
 def use_skill(world, actor, skill, target=None):
-    """Executes the goal skill."""
-    world.action_state[actor].request_transition(world, actor, skill.state(skill, target))
+    """Executes the goal skill. Updates actor facing_angle to face the target if there is one."""
+    world.action_state[actor].request_transition(world, actor, skill.state(target, skill))
+    if target:
+        target_direction = world.transform[target].cpos - world.transform[actor].cpos
+        world.facing_angle[actor] = vector_to_facing_angle(target_direction)

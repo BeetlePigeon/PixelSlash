@@ -22,7 +22,6 @@ def goal_resolution_system(world):
         navigation_failed = nav.failed
         if navigation_failed:
             clear_goal(world, actor)
-            world.action_state[actor].request_transition(world, actor, Idle())
             continue
 
         at_goal_center = nav.goal_center_reached
@@ -50,20 +49,17 @@ def attempt_goal(world, actor):
 
     if goal.mode == GoalMode.WALK:
         clear_goal(world, actor)
-        world.action_state[actor].request_transition(world, actor, Idle())
 
     elif goal.mode == GoalMode.INTERACT:
         print(f"Chest opened! {world.tick}")
         clear_goal(world, actor)
-        world.action_state[actor].request_transition(world, actor, Idle())
 
     elif goal.mode == GoalMode.USE_SKILL:
         actor_is_ai = world.ai.get(actor, False)
         if actor_is_ai:
             world.ai[actor]["last_think"] = world.tick
 
-        success = try_use_skill(world, actor, goal.skill, target=goal.target)
         clear_goal(world, actor)
-
+        success = try_use_skill(world, actor, goal.skill, target=goal.target)
         if not success:
             world.action_state[actor].request_transition(world, actor, Idle())
