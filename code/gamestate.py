@@ -64,53 +64,79 @@ class StateGameplay(State):
             shift_held = True
 
         lmb = 1 in input_state.mouse_pressed
+        rmb = 3 in input_state.mouse_pressed
 
         if lmb:
-            self.handle_left_click(input_state.mouse_pos, shift_held)
+            self.handle_click("LMB", input_state.mouse_pos, shift_held)
+        if rmb:
+            self.handle_click("RMB", input_state.mouse_pos, shift_held)
 
         if input_state.keys_pressed:
             for key in input_state.keys_pressed:
                 self.handle_key_press(key, input_state.mouse_pos, shift_held)
 
 
-    def handle_left_click(self, mouse_pos, shift_held):
+    def handle_click(self, mouse_button, mouse_screen_pos, shift_held):
         """
-        First filters left click and Shift + left click player inputs through UI elements, then unconsumed inputs
-         are turned into goals.
+        Filters left click and shift + left click player inputs through UI elements and unconsumed inputs are processed
+         as skill inputs.
         """
-        world = self.game.world
-        player = world.player
-
-        if self.mouse_over_ui(mouse_pos, "LMB"):
+        if self.mouse_over_ui(mouse_screen_pos, mouse_button):
             return
 
-        world_pos = screen_to_world(Vec2i(mouse_pos[0], mouse_pos[1]), world.world_camera.position, self.game.display.internal_size)
-        target = self.get_hovered_target(mouse_pos)
-
-        if target is None:
-            walk_destination = tile_center(tile_from_cpos(world_pos))
-            goal = Goal.walk(position=walk_destination)
-            set_goal(world, actor=player, goal=goal)
-        elif target in world.object:
-            goal = Goal.interact(world=world, target=target)
-            set_goal(world, actor=player, goal=goal)
-        else:
-            skill = world.skills[player][3]
-            success = try_start_skill(world, player, skill, target=target)
-            if not success:
-                print("You can't use this now.")
+        self.process_skill_input(self.game.world, mouse_button, mouse_screen_pos, shift_held)
 
 
-    def handle_key_press(self, key, mouse_pos, shift_held):
-        """Filters key press player inputs through UI elements, then unconsumed inputs are turned into goals."""
+    def handle_key_press(self, key, mouse_screen_pos, shift_held):
+        """Filters key press player inputs through UI elements and unconsumed inputs are processed as skill inputs."""
         if self.ui.player_text_panel_open:
             self.ui.handle_key_input(key, shift_held)
             return
 
-        if self.mouse_over_ui(mouse_pos, key):
+        if self.mouse_over_ui(mouse_screen_pos, key):
             return
+
         if key == pygame.K_RETURN:
-                self.ui.player_text_panel_open = True
+            self.ui.player_text_panel_open = True
+            return
+
+        button = key
+        self.process_skill_input(self.game.world, button, mouse_screen_pos, shift_held)
+
+
+    def process_skill_input(self, world, button, mouse_screen_pos, shift_held):
+        player = world.player
+        mouse_world_pos = screen_to_world(
+            Vec2i(mouse_screen_pos[0], mouse_screen_pos[1]),
+            world.world_camera.position,
+            self.game.display.internal_size
+        )
+        target = self.get_hovered_target(mouse_screen_pos)
+
+        bindings = {
+            "LMB": 0,
+            "RMB": 2,
+            pygame.K_SPACE: 3,
+        }
+        if button not in bindings.keys():
+            return
+
+        skill_index = bindings[button]
+        skill = world.skills[player][skill_index]
+        approach = not shift_held and skill.approach
+        force_skill_use = shift_held or (approach is False and button != "LMB")
+
+        if force_skill_use or target in world.actor:
+            success = try_start_skill(world, player, skill, position=mouse_world_pos, target=target, approach=approach)
+            if not success:
+                print("You can't use this now.")
+        elif target in world.object:
+            goal = Goal.interact(world=world, target=target)
+            set_goal(world, actor=player, goal=goal)
+        else:
+            walk_destination = tile_center(tile_from_cpos(mouse_world_pos))
+            goal = Goal.walk(position=walk_destination)
+            set_goal(world, actor=player, goal=goal)
 
 
     def mouse_over_ui(self, screen_pos, button):

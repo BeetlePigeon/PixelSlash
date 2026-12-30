@@ -27,12 +27,13 @@ class Goal:
     self.navigator: The Navigator object for this goal that stores navigation state such as waypoints, block, failure,
      goal_center_reached. Every new goal gets a fresh Navigator instance.
     """
-    def __init__(self, mode, completion_range, position=None, target=None, skill=None):
+    def __init__(self, mode, completion_range, position=None, target=None, skill=None, approach=True):
         self.mode = mode
         self.completion_range = completion_range
         self.position = position
         self.target = target
         self.skill = skill
+        self.approach = approach
         self.navigator = Navigator()
 
 
@@ -47,8 +48,8 @@ class Goal:
 
 
     @classmethod
-    def use_skill(cls, skill, position=None, target=None):
-        return cls(mode=GoalMode.USE_SKILL, position=position, target=target, skill=skill, completion_range=skill.completion_range)
+    def use_skill(cls, skill, position=None, target=None, approach=True):
+        return cls(mode=GoalMode.USE_SKILL, position=position, target=target, skill=skill, completion_range=skill.completion_range, approach=approach)
 
 
 class GoalMode(Enum):
@@ -85,10 +86,15 @@ def in_range_of_goal(world, actor):
     Determines whether the actor is in range of its goal.
     For goal mode 'walk' this means being at the target position.
     For other modes this means being within tile range.
+
+    Used by navigation system for determining if navigation is needed and goal resolution system for determining
+    if goal attempt is allowed.
     """
     goal = world.goal[actor]
 
-    if goal.mode == GoalMode.WALK:
+    if goal.approach is False:
+        return True
+    elif goal.mode == GoalMode.WALK:
         return world.transform[actor].cpos == goal.position
     elif goal.mode in {GoalMode.INTERACT, GoalMode.USE_SKILL}:
         current_tile = tile_from_cpos(world.transform[actor].cpos)

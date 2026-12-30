@@ -55,6 +55,9 @@ def navigation_system(world):
         nav = world.goal[actor].navigator
         in_range = in_range_of_goal(world, actor)
 
+        if goal.approach is False:
+            continue
+
         if nav.goal_center_reached and in_range:
             continue
 

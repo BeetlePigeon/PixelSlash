@@ -4,7 +4,7 @@ from facing_utils import angle_to_facing_direction
 def animation_system(world):
     """
     Assigns/updates the appropriate animation_state for the entity based on its gameplay components.
-    Actors use world.action_state and world.facing_angle to select the appropriate sprite image.
+    For actors, animation state is a result of action_state and facing_angle.
 
     example:
     key -> player_idle_s_3  # Frame #3 of idle animation for South facing player

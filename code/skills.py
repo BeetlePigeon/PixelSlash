@@ -1,6 +1,6 @@
 from dataclasses import dataclass
-from action_states import SkillState, Idle, Attack, Dash, Push
-from skill_events import SkillEvent, StateTransition, DamageRelease, StartDash, StartPull
+from action_states import SkillState, Idle, Attack, DashWindup, Dash, Push
+from skill_events import SkillEvent, StateTransition, DamageRelease, StartPull
 
 
 @dataclass(frozen=True)
@@ -10,13 +10,18 @@ class Skill:
         - starting_state: The action_state that should occur when the skill is first executed.
         - completion_range: The maximum tile distance from the actor tile to the target tile where the skill can be
          initiated.
+        - approach: If this skill requires approaching in order to execute (True for skills such as for hand-to-hand
+         skills, False for cast-at-a-distance spells.)
         - events: tick-tuple pairs where each tuple is a set of SkillEvents that should occur on that tick.
             IMPORTANT!!! Same-tick events are processed sequentially, so if a StateTransition event occurs
             before other events, those subsequent events would not interact with the new state. Events are not event
             specific right now, so this is not currently an issue.
+        - data: additional parameters used by skill states.
     """
     starting_state: type[SkillState]
     completion_range: int
+    approach: bool
+    data: dict
     events: dict[int, tuple[SkillEvent, ...]]
 
 
@@ -29,6 +34,8 @@ class Skills:
     ATTACK = Skill(
         starting_state=Attack,
         completion_range=3,
+        approach=True,
+        data={},
         events={
             15: (
                 DamageRelease(1),
@@ -41,7 +48,9 @@ class Skills:
 
     SHOOT = Skill(
         starting_state=Attack,
-        completion_range=15,
+        completion_range=0,
+        approach=False,
+        data={},
         events={
             10: (
                 DamageRelease(1),
@@ -56,13 +65,17 @@ class Skills:
     )
 
     DASH = Skill(
-        starting_state=Dash,
-        completion_range=30,
+        starting_state=DashWindup,
+        completion_range=0,
+        approach=False,
+        data={
+            "walk_speed_multiplier": 5,
+        },
         events={
-            3: (
-                StartDash(),
+            2: (
+                StateTransition(Dash),
             ),
-            20: (
+            11: (
                 StateTransition(Idle),
             ),
         }
@@ -70,17 +83,19 @@ class Skills:
 
     PUSH = Skill(
         starting_state=Push,
-        completion_range=10,
+        completion_range=0,
+        approach=False,
+        data={},
         events={
-            10: (
+            2: (
                 StartPull(
-                    push_speed=900,
+                    push_speed=1300,
                     pull_speed=10,
-                    tick_duration=174,
-                    switch_tick=160
+                    switch_tick=100,
+                    duration=110
                 ),
             ),
-            174: (
+            112: (
                 StateTransition(Idle),
             ),
         }

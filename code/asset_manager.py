@@ -60,11 +60,24 @@ class AssetManager:
         base_path = Path(__file__).resolve().parent.parent
         self.graphics_path = base_path / "sprites"
 
-        # animation_clip example:
+        # animation_clips specifies which frame of an animation/sprite sheet row to use for a given tick.
+        #
+        # They can be configured so that certain frames last greater or fewer ticks than other frames for a given
+        # animation.
+        #
+        # Since each animation clip is tied to an action state, if the action state doesn't loop then the
+        # duration of the state is how long the animation should last. If the sum of animation frames is fewer than this
+        # limit, the animation will loop for the remaining ticks.
+        #
+        # Make sure the animation frame lengths add up to the number of action state ticks. The action state is the
+        # source of truth for animation length.
+
+        # Example:
         # ("player", Action.DIE): AnimationClip((2,) * 2)
         # self.animation_clips["player, Action.IDLE].frame_count = 2
         # self.animation_clips["player, Action.IDLE].tick_frames = (0, 0, 1, 1)
-        #   -> use frame 0 on first tick, frame 0 on second tick, frame 1 on third tick, frame 1 on fourth tick.
+        #   -> the DIE action state has a 4 tick animation: use frame 0 on first tick, frame 0 on second tick,
+        # frame 1 on third tick, and frame 1 on fourth tick.
         self.animation_clips = {
             ("player", Idle.animation_str): AnimationClip((5,) * 6),
             ("player", Walk.animation_str): AnimationClip((5,) * 6),

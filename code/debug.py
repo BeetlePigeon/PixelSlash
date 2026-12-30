@@ -133,6 +133,8 @@ class Debug:
             f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
             f"Player goal: {self.game.world.goal.get(self.game.world.player, None)}",
             f"Player state: {self.game.world.action_state[self.game.world.player].state}",
+            f"Player eid: {self.game.world.player}",
+            f"Active push controllers: {len(self.game.world.push_controller)}",
         ]
         y = 4
 

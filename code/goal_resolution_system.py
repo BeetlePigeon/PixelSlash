@@ -25,7 +25,7 @@ def goal_resolution_system(world):
 
         at_goal_center = nav.goal_center_reached
         in_completion_range = in_range_of_goal(world, actor)
-        can_attempt_goal = at_goal_center and in_completion_range
+        can_attempt_goal = (at_goal_center and in_completion_range) or (goal.approach is False)
         if can_attempt_goal:
             attempt_goal(world, actor)
             continue

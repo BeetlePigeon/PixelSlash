@@ -16,7 +16,7 @@ class ThinkChoices(Enum):
 
 THINK_CHOICE_WEIGHTS = {
     ThinkChoices.DO_NOTHING: 1,
-    ThinkChoices.WALK_RANDOM: 2,
+    ThinkChoices.WALK_RANDOM: 5,
     ThinkChoices.RUN_AWAY: 0,
     ThinkChoices.USE_SKILL: 0,
 }
@@ -53,7 +53,7 @@ def set_ai_goal(world, actor, choice):
 
     elif choice == ThinkChoices.USE_SKILL:
         skill = random.choice(world.skills[actor])
-        success = try_start_skill(world, actor, skill, target=world.player)
+        success = try_start_skill(world, actor, skill, target=world.player, approach=True)
         if not success:
             print(f"Actor {actor} can't use {skill} now.")
 
