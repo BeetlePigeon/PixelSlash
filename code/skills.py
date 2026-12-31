@@ -1,6 +1,27 @@
+from objects import Vec2i
 from dataclasses import dataclass
 from action_states import SkillState, Idle, Attack, DashWindup, Dash, Push
 from skill_events import SkillEvent, StateTransition, DamageRelease, StartPull
+
+
+@dataclass
+class SkillRuntime:
+    """
+    Contains metadata about the current active skill that needs to persist between action states such as the
+    elapsed number of ticks since the skill was activated.
+    """
+    start_tick: int
+    skill: Skill
+    position: Vec2i
+    target: int
+
+
+    def elapsed(self, tick):
+        """
+        Returns the number of ticks that have passed since the skill was activated.
+        Used by SkillState.update() to process all timed skill events in Skill.events.
+        """
+        return tick - self.start_tick
 
 
 @dataclass(frozen=True)
@@ -31,6 +52,8 @@ class Skills:
     If an animation lasts for n ticks, its exit transition should happen on tick n.
         e.g. Attack is 21 frames, so schedule Idle transition on tick 21.
     """
+
+    "A basic melee attack."
     ATTACK = Skill(
         starting_state=Attack,
         completion_range=3,
@@ -46,6 +69,7 @@ class Skills:
         }
     )
 
+    "A basic projectile attack."
     SHOOT = Skill(
         starting_state=Attack,
         completion_range=0,
@@ -64,23 +88,25 @@ class Skills:
         }
     )
 
+    "Causes the caster to dash forward briefly."
     DASH = Skill(
         starting_state=DashWindup,
         completion_range=0,
         approach=False,
         data={
-            "walk_speed_multiplier": 5,
+            "walk_speed_multiplier": 4,
         },
         events={
             2: (
                 StateTransition(Dash),
             ),
-            11: (
+            19: (
                 StateTransition(Idle),
             ),
         }
     )
 
+    "Interrupts and slowly draws in close-by enemies then pushes them away at a high speed."
     PUSH = Skill(
         starting_state=Push,
         completion_range=0,
@@ -89,6 +115,7 @@ class Skills:
         events={
             2: (
                 StartPull(
+                    radius=15,
                     push_speed=1300,
                     pull_speed=10,
                     switch_tick=100,

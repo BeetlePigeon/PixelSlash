@@ -40,9 +40,8 @@ class DashController:
 
     A dashing actor moves in 'direction' at 'speed' world units per tick for the duration of the Dash action state.
     args:
-        speed: starts at pull_speed then on switch_tick becomes push_speed.
-        direction: the direction the actor gets pulled/pushed in. Starts pointing from actor towards the caster, then
-         on switch_tick flips direction.
+        speed: speed the actor moves at in world units per tick.
+        direction: the direction the actor moves every tick while unobstructed.
     """
     def __init__(self, speed, direction):
         self.speed = speed

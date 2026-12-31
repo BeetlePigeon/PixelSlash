@@ -1,5 +1,6 @@
 from goal_utils import Goal, set_goal
 from facing_utils import vector_to_facing_angle
+from skills import SkillRuntime
 
 
 def try_start_skill(world, actor, skill, position=None, target=None, approach=True):
@@ -46,7 +47,8 @@ def can_use_skill(world, actor, skill, position, target):
 
 def use_skill(world, actor, skill, position, target):
     """Executes the goal skill. Updates actor facing_angle to face the target (if target) else position."""
-    world.action_state[actor].request_transition(world, actor, skill.starting_state(position, target, skill))
+    runtime = SkillRuntime(skill=skill, start_tick=world.tick, position=position, target=target)
+    world.action_state[actor].request_transition(world, actor, skill.starting_state(runtime))
     if target:
         facing_direction = world.transform[target].cpos - world.transform[actor].cpos
     else:

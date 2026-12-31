@@ -128,8 +128,6 @@ class StateGameplay(State):
 
         if force_skill_use or target in world.actor:
             success = try_start_skill(world, player, skill, position=mouse_world_pos, target=target, approach=approach)
-            if not success:
-                print("You can't use this now.")
         elif target in world.object:
             goal = Goal.interact(world=world, target=target)
             set_goal(world, actor=player, goal=goal)

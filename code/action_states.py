@@ -7,7 +7,7 @@ from objects import Vec2i
 
 class ActionState:
     """
-    The action state FSM for an actor. Stores the current state and tick the current state started.
+    The action state FSM container for an actor. Stores the current state and tick the current state started.
     Each state allows and documents its own transitions.
     States can customize their enter, exit, and update logic.
     """
@@ -54,11 +54,10 @@ class State:
 
 class Idle(State):
     """
-    Can be requested by the following systems and logic:
+    Idle can be requested by the following systems and logic:
         Attack action state upon exiting
         goal_resolution_system upon navigator failure
         attempt_goal after clearing GoalMode.WALK and GoalMode.INTERACT goals
-
     """
     animation_str = "idle"
     def can_transition(self, state):
@@ -67,7 +66,7 @@ class Idle(State):
 
 class Walk(State):
     """
-    Can be requested by the following systems and logic:
+    Walk can be requested by the following systems and logic:
         plan_initial_route upon successful initial waypoint generation
     """
     animation_str = "walk"
@@ -87,8 +86,8 @@ class Walk(State):
 
 class GettingPushed(State):
     """
-    Can be requested by the following systems and logic:
-        ????????
+    GettingPushed can be requested by the following systems and logic:
+        StartPull skill effect in SkillState.update()
     """
     animation_str = "idle"
     def __init__(self, push_controller, duration):
@@ -123,10 +122,12 @@ class GettingPushed(State):
 
 
 class SkillState(State):
-    def __init__(self, position, target, skill):
-        self.position = position
-        self.target = target
-        self.skill = skill
+    """
+    SkillState and its inheritors can be requested by the following systems and logic:
+        try_use_skill during goal_resolution_system's call to attempt_goal
+    """
+    def __init__(self, skill_runtime):
+        self.skill_runtime = skill_runtime
 
 
     def can_accept_goal(self, goal, elapsed):
@@ -134,22 +135,22 @@ class SkillState(State):
 
 
     def can_transition(self, state):
-        return state in {Idle}
+        return state in {Idle, GettingPushed}
 
 
     def update(self, world, actor):
-        elapsed = world.action_state[actor].elapsed(world.tick)
-        events = self.skill.events.get(elapsed, ())
+        elapsed = self.skill_runtime.elapsed(world.tick)
+        events = self.skill_runtime.skill.events.get(elapsed, ())
         for event in events:
             match event:
                 case StateTransition():
                     if event.state == Dash:
-                        world.action_state[actor].request_transition(world, actor, event.state(self.position, self.target, self.skill))
+                        world.action_state[actor].request_transition(world, actor, event.state(self.skill_runtime))
                     else:
                         world.action_state[actor].request_transition(world, actor, event.state())
 
                 case DamageRelease():
-                    print(f"Dealt {event.damage_amount} to {self.target} on tick {world.tick}.")
+                    print(f"Dealt {event.damage_amount} to {self.skill_runtime.target} on tick {world.tick}.")
 
                 case StartPull():
                     caster_pos = world.transform[actor].cpos
@@ -157,7 +158,7 @@ class SkillState(State):
                         if target == actor:
                             continue
                         target_pos = world.transform[target].cpos
-                        if chebyshev_distance(tile_from_cpos(caster_pos), tile_from_cpos(target_pos)) <= 15:
+                        if chebyshev_distance(tile_from_cpos(caster_pos), tile_from_cpos(target_pos)) <= event.radius:
                             direction = caster_pos - target_pos
                             push_controller = PushController(
                                 event.push_speed,
@@ -169,36 +170,24 @@ class SkillState(State):
 
 
 class Attack(SkillState):
-    """
-    Can be requested by the following systems and logic:
-        try_use_skill during goal_resolution_system's call to attempt_goal
-    """
     animation_str = "attack"
 
 
 class DashWindup(SkillState):
-    """
-    Can be requested by the following systems and logic:
-        try_use_skill during goal_resolution_system's call to attempt_goal
-    """
     animation_str = "idle"
     def can_transition(self, state):
         return state in {Idle, Dash}
 
 
 class Dash(SkillState):
-    """
-    Can be requested by the following systems and logic:
-        try_use_skill during goal_resolution_system's call to attempt_goal
-    """
     animation_str = "walk"
     def enter(self, world, actor):
-        speed = world.walk_speed[actor] * self.skill.data["walk_speed_multiplier"]
+        speed = world.walk_speed[actor] * self.skill_runtime.skill.data["walk_speed_multiplier"]
         caster_pos = world.transform[actor].cpos
-        if self.target and self.target in world.transform:
-            target_pos = world.transform[self.target].cpos
+        if self.skill_runtime.target and self.skill_runtime.target in world.transform:
+            target_pos = world.transform[self.skill_runtime.target].cpos
         else:
-            target_pos = self.position
+            target_pos = self.skill_runtime.position
         direction = target_pos - caster_pos
         world.dash_controller[actor] = DashController(speed, direction)
         target_angle = vector_to_facing_angle(direction)
@@ -210,8 +199,4 @@ class Dash(SkillState):
 
 
 class Push(SkillState):
-    """
-    Can be requested by the following systems and logic:
-        try_use_skill during goal_resolution_system's call to attempt_goal
-    """
     animation_str = "idle"

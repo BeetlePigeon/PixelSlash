@@ -53,7 +53,7 @@ def set_ai_goal(world, actor, choice):
 
     elif choice == ThinkChoices.USE_SKILL:
         skill = random.choice(world.skills[actor])
-        success = try_start_skill(world, actor, skill, target=world.player, approach=True)
+        success = try_start_skill(world, actor, skill, position=None, target=world.player, approach=skill.approach)
         if not success:
             print(f"Actor {actor} can't use {skill} now.")
 

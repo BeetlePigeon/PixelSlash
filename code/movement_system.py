@@ -79,17 +79,14 @@ def process_push_controllers(world):
 def process_dash_controllers(world):
     """Experimental: processes movements for actors with a DashController."""
     for actor, controller in list(world.dash_controller.items()):
-        direction = controller.direction
-        budget = controller.get_speed()
         old_pos = world.transform[actor].cpos
-        displacement = scale_vec_to_mag(direction, budget)
+        displacement = scale_vec_to_mag(controller.direction, controller.speed)
         footprint = world.footprint[actor]
         success, new_pos, final_displacement = try_move(world, actor, old_pos, displacement, footprint)
         if success:
-            if final_displacement.x or final_displacement.y:
-                budget -= norm(final_displacement)
+            pass
         else:
-            pass    # Experiment: request idle upon block
+            pass    # Experiment: sliding
 
 
 def try_move(world, actor, curr_pos, displacement, footprint):
@@ -116,10 +113,35 @@ def try_move(world, actor, curr_pos, displacement, footprint):
             remove_dynamic_occupancy(world, tile_from_cpos(curr_pos), footprint)  # Remove footprint from old tile
             add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
         world.transform[actor].cpos = new_pos
-        return True, new_pos, displacement
+        return True, new_pos, new_pos - curr_pos
     else:
         # Move fails due to obstruction
-        return False, new_pos, displacement
+        return False, new_pos, new_pos - curr_pos
+
+
+def try_slide_move(world, actor, curr_pos, displacement, footprint):
+    new_pos = curr_pos + displacement
+    # If position lands on - what DDA considers - a boundary between 2 or more tiles, nudge it forward
+    # slightly so it belongs unambiguously to a single tile.
+    new_pos = nudge_past_boundary(new_pos, displacement)
+    tiles_traversed = get_tiles_traversed(curr_pos, new_pos)
+    center, wings = get_footprint_tiles(world.transform[actor].cpos, footprint)
+    actor_tiles = {center, *wings}
+    obstruction = None
+    for tile in tiles_traversed:
+        if not legal_tile(world, tile, actor_tiles, footprint):
+            obstruction = tile
+            break
+    if not obstruction:
+        # Direct line path is unobstructed
+        if tile_from_cpos(new_pos) != tile_from_cpos(curr_pos):
+            remove_dynamic_occupancy(world, tile_from_cpos(curr_pos), footprint)  # Remove footprint from old tile
+            add_dynamic_occupancy(world, tile_from_cpos(new_pos), footprint)  # Add footprint at new tile
+        world.transform[actor].cpos = new_pos
+        return True, new_pos, new_pos - curr_pos
+    else:
+        # Try sliding
+        pass
 
 
 def nudge_past_boundary(pos: Vec2i, direction: Vec2i) -> Vec2i:

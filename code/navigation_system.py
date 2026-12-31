@@ -6,14 +6,16 @@ from a_star import bounded_a_star, multigoal_a_star
 from action_states import Walk
 from constants import WORLD_UNITS
 
-initial_waypoints_player_engagement_threshold = 22
-initial_waypoints_npc_engagement_threshold = 10
 
 # Navigation parameters
 player_engagement_buffer = 20 # Added to goal completion range to produce minimum tile distance threshold before
 # an A* search will run for the player.
 npc_engagement_buffer = 8 # Added to goal completion range to produce minimum tile distance threshold before
 # an A* search will run for an NPC.
+initial_waypoints_player_engagement_threshold = 22 # If player is this many tiles or fewer to goal, then engagement
+# waypoints are generated instead of avoidance.
+initial_waypoints_npc_engagement_threshold = 10 # If NPC is this many tiles or fewer to goal, then engagement
+# waypoints are generated instead of avoidance.
 stale_threshold = 240 # The number of ticks since an actor has requested a pathfind before the request is
 # considered stale and discarded.
 stale_tile_range = 9 # The max tile distance a target can be from the nav's stored goal tile before the goal
