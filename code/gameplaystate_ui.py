@@ -1,5 +1,7 @@
 import pygame
 from pathlib import Path
+import numpy as np
+from objects import Vec2i
 from chat_utils import pygame_key_to_char
 import re
 
@@ -19,6 +21,8 @@ class GameplayUI:
 
         font_path = Path(__file__).resolve().parent.parent
         self.player_message_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 18)
+
+        self.text_instances = []
 
 
     def handle_ui_interaction(self, widget, button):
@@ -80,44 +84,59 @@ class GameplayUI:
                     self.output_message(f"Sim now running at {NEW_TICKS_PER_SECOND} ticks per second")
 
 
-
     def clear_message_entry(self):
         """Cancels the current message being typed."""
         self.player_message = []
         self.player_text_panel_open = False
 
 
-    def update_ui_surface(self):
+    def string_to_glyph_instances(self, string, font_name, font_size, render_pos):
+        metadata = self.game.asset_manager.glyph_metadata
+        cursor_x, cursor_y = render_pos.x, render_pos.y
+        instances = []
+        for char in string:
+            key = f"{font_name}_{font_size}_{char}"
+            char_metadata = metadata.get(key, None)
+            if not char_metadata:
+                raise ValueError("Combination of font name/size/character is invalid")
+            if char != " ":
+                instances.append((
+                    cursor_x + char_metadata["offset"][0],
+                    cursor_y + char_metadata["offset"][1],
+                    char_metadata["size"][0], char_metadata["size"][1],
+                    *char_metadata["uv_region"]
+                ))
+            cursor_x += char_metadata["advance"]
+
+        return instances
+
+
+    def update(self):
         """Updates UI sprites and renders them to the screen."""
-        if not self.console_messages and not self.player_text_panel_open:
-            return
-
-        self.ui_surface.fill((0, 0, 0, 0))
-
         while self.console_messages:
             _, tick = self.console_messages[0]
             if self.game.world.tick - tick < self.console_message_duration:
                 break
             self.console_messages.pop(0)
 
+        text_instances = []
         for index, (message, tick) in enumerate(self.console_messages):
-            player_name_pos = (60, 20 + index * 22)
-            player_name_surface = self.player_message_font.render("Player:", False, "brown", "black")
-            player_name_rect = player_name_surface.get_rect(midright=player_name_pos)
-            self.ui_surface.blit(player_name_surface, player_name_rect)
-
-            message_pos = (60, 20 + index * 22)
-            message_surface = self.player_message_font.render(message, False, "white", "black")
-            message_rect = message_surface.get_rect(midleft=message_pos)
-            self.ui_surface.blit(message_surface, message_rect)
+            render_pos = Vec2i(60, 20 + index * 22)
+            text_instances.extend(self.string_to_glyph_instances("Player:" + message, "roboto", 18, render_pos))
 
         if self.player_text_panel_open:
-            text_box_pos = (320, 440)
+            render_pos = Vec2i(320, 440)
             if len(self.player_message) > 0:
-                text_surface = self.player_message_font.render("".join(self.player_message), False, "white", "black")
-                text_box_rect = text_surface.get_rect(center=text_box_pos)
+                text_instances.extend(self.string_to_glyph_instances("".join(self.player_message), "roboto", 18, render_pos))
             else:
-                text_surface = self.player_message_font.render(" ", False, "white", "black")
-                text_box_rect = text_surface.get_rect(center=text_box_pos)
-            self.ui_surface.blit(text_surface, text_box_rect)
-        self.game.renderer.draw_ui(self.ui_surface)
+                text_instances.extend(self.string_to_glyph_instances(" ", "roboto", 18, render_pos))
+
+        render_pos = Vec2i(4, 20)
+        for line in self.game.state.debug.profiler_lines:
+            text_instances.extend(self.string_to_glyph_instances(line, "boldpixels", 16, render_pos))
+            render_pos += Vec2i(0, 10)
+
+        self.text_instances = np.array(
+            text_instances,
+            dtype="float32"
+        ).reshape(-1, 8)

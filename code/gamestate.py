@@ -190,6 +190,10 @@ class StateGameplay(State):
         # Cleanup: remove destroyed entities from component groups.
         self.game.entity_manager.cleanup(self.game.world)
 
+        # Update UI and debug elements.
+        self.ui.update()
+        self.debug.update()
+
 
     def draw(self, render_alpha):
         """
@@ -213,8 +217,5 @@ class StateGameplay(State):
         camera_offset = (viewport_size.x // 2 - camera_x, viewport_size.y // 2 - camera_y)
         world.game.renderer.set_camera_offset(camera_offset)
 
-        # Render static terrain and then depth-sorted non-terrain sprites (and debug visuals).
+        # Render static terrain and then depth-sorted non-terrain sprites and then text and UI.
         sprite_system(world, self.game.renderer, render_alpha)
-
-        # Render UI.
-        self.ui.update_ui_surface()

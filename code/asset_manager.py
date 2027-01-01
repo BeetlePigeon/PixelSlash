@@ -2,6 +2,7 @@ from pathlib import Path
 from facing_utils import Facing
 from action_states import Idle, Walk, Attack
 from sprite_anchor import SpriteAnchor
+from chat_utils import char_set
 import pygame
 import pygame.freetype
 import math
@@ -29,103 +30,6 @@ CUSTOM_EIGHT_WAY_DIRS = [
     Facing.NW
 ]
 
-CHARACTERS = [
-    "a",
-    "b",
-    "c",
-    "d",
-    "e",
-    "f",
-    "g",
-    "h",
-    "i",
-    "j",
-    "k",
-    "l",
-    "m",
-    "n",
-    "o",
-    "p",
-    "q",
-    "r",
-    "s",
-    "t",
-    "u",
-    "v",
-    "w",
-    "x",
-    "y",
-    "z",
-    "A",
-    "B",
-    "C",
-    "D",
-    "E",
-    "F",
-    "G",
-    "H",
-    "I",
-    "J",
-    "K",
-    "L",
-    "M",
-    "N",
-    "O",
-    "P",
-    "Q",
-    "R",
-    "S",
-    "T",
-    "U",
-    "V",
-    "W",
-    "X",
-    "Y",
-    "Z",
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "0",
-    "!",
-    "@",
-    "#",
-    "$",
-    "%",
-    "^",
-    "&",
-    "*",
-    "(",
-    ")",
-    "`",
-    "~",
-    "-",
-    "_",
-    "=",
-    "+",
-    "{",
-    "[",
-    "}",
-    "]",
-    "\\",
-    "|",
-    ":",
-    ";",
-    "'",
-    "\"",
-    ",",
-    "<",
-    ".",
-    ">",
-    "/",
-    "?",
-    " ",
-]
 
 class AnimationClip:
     """Specifies the number of ticks each frame of an animation sequence should play."""
@@ -327,24 +231,27 @@ class AssetManager:
 
 
     def load_fonts(self):
-        self.load_font("thaleah", 16, "ThaleahFat.ttf")
+        self.load_font("thaleah", 16, "thaleah.ttf")
+        self.load_font("boldpixels", 16, "boldpixels.ttf")
+        self.load_font("roboto", 18, "roboto.ttf")
 
 
     def load_font(self, font_name, font_size, *path_parts):
         path = self.fonts_path.joinpath(*path_parts)
         font = pygame.freetype.Font(path)
         font.antialiased = False
-        for char in CHARACTERS:
-            surface, rect = font.render(char, fgcolor="white", size=font_size)
-            metrics = font.get_metrics(char, size=font_size)[0]
-            h_advance = metrics[4]
-            key = f"{font_name}_{font_size}_{char}"
-            self.glyph_metadata[key] = {
-                "image": surface,
-                "size": surface.get_size(),
-                "offset": (rect.x, -rect.y),
-                "advance": h_advance,
-            }
+        for pair in char_set.values():
+            for char in pair:
+                surface, rect = font.render(char, fgcolor="white", size=font_size)
+                metrics = font.get_metrics(char, size=font_size)[0]
+                h_advance = metrics[4]
+                key = f"{font_name}_{font_size}_{char}"
+                self.glyph_metadata[key] = {
+                    "image": surface,
+                    "size": surface.get_size(),
+                    "offset": (rect.x, -rect.y),
+                    "advance": h_advance,
+                }
 
 
     @staticmethod

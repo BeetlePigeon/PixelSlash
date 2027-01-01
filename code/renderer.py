@@ -30,9 +30,12 @@ class Renderer:
         # Dynamic instance buffer
         self.instance_capacity = 4096
         self.instance_buffer = ctx.buffer(reserve=self.instance_capacity * INSTANCE_STRIDE, dynamic=True)
+
         self.terrain_buffer = None
-        self.terrain_vao = None
         self.terrain_instance_count = 0
+
+        self.text_instance_capacity = 4096
+        self.text_instance_buffer = ctx.buffer(reserve=self.text_instance_capacity * INSTANCE_STRIDE, dynamic=True)
 
         # Scene framebuffer
         self.scene_texture = ctx.texture(render_size, 4)  # Create a render_size (640x480p) canvas. 4: color components.
@@ -43,6 +46,7 @@ class Renderer:
 
         # Shader programs
         self.sprite_program = self.create_sprite_program()
+        self.text_program = self.create_text_program()
         self.present_program = self.create_present_program()
 
         # Vertex array objects
@@ -51,6 +55,14 @@ class Renderer:
             [
                 (self.vbo, "2f 2f", "in_position", "in_uv"),
                 (self.instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
+            ]
+        )
+        self.terrain_vao = None
+        self.text_vao = ctx.vertex_array(
+            self.text_program,
+            [
+                (self.vbo, "2f 2f", "in_position", "in_uv"),
+                (self.text_instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
             ]
         )
         self.present_vao = ctx.vertex_array(
@@ -65,6 +77,8 @@ class Renderer:
         self.sprite_program["sprite_texture"].value = 0  # Tells sprite_program to sample from texture unit 0. Later,
         # in draw_sprites() we use atlas.use(location=0), binding atlas texture to texture unit 0 and allowing
         # sprite_program to use the atlas texture as the sprite_texture.
+        self.text_program["screen_size"].value = render_size
+        self.text_program["sprite_texture"].value = 0  # Glyph texture atlas is slot 0
         self.present_program["scene"].value = 0  # Tells present_program to sample from texture unit 0. Later, in
         # end_frame(), scene_texture is bound to texture unit 0.
 
@@ -112,6 +126,14 @@ class Renderer:
         # with solid black, in preparation for this frame's sprites to be drawn anew.
 
 
+    def draw_terrain(self):
+        """Renders terrain instances into the scene framebuffer using atlas texture."""
+        if self.terrain_instance_count == 0:
+            return
+        self.sprite_atlas.use(location=0)
+        self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
+
+
     def draw_sprites(self, instances):
         """
         Draw a depth-ordered batch of sprites using the current atlas.
@@ -141,6 +163,22 @@ class Renderer:
         # framebuffer.
         self.sprite_atlas.use(location=0)
         self.sprite_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
+
+
+    def draw_ui_text(self, instances):
+        count = len(instances)
+        if count == 0:
+            return
+        if count > self.text_instance_capacity:
+            # Dynamically expand the instance buffer when there are too many instances.
+            self.text_instance_capacity = max(count, self.text_instance_capacity * 2)
+            self.text_instance_buffer.orphan(self.text_instance_capacity * INSTANCE_STRIDE)
+
+        self.text_instance_buffer.write(instances.tobytes())  # Upload text instance attributes to the instance buffer.
+        # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
+        # framebuffer.
+        self.glyph_atlas.use(location=0)
+        self.text_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
 
 
     def end_frame(self):
@@ -190,14 +228,6 @@ class Renderer:
                 (self.terrain_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
             ]
         )
-
-
-    def draw_terrain(self):
-        """Renders terrain instances into the scene framebuffer using atlas texture."""
-        if self.terrain_instance_count == 0:
-            return
-        self.sprite_atlas.use(location=0)
-        self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
 
 
     def draw_debug(self, surface):
@@ -296,6 +326,73 @@ class Renderer:
             // the active framebuffer since it is the only output.
             out vec4 frag_color;
             
+            void main()
+            {
+                // Sample the atlas texture at the interpolated UV coordinates.
+                // Syntax is texture(sampler, texCoord).
+                frag_color = texture(sprite_texture, uv);
+            }
+            """
+        )
+
+    def create_text_program(self):
+        return self.ctx.program(
+            vertex_shader="""
+            #version 330 core
+
+            in vec2 in_position;
+            in vec2 in_uv;
+
+            in vec2 sprite_position;
+            in vec2 sprite_size;
+            in vec4 sprite_uv_region;
+
+            // Internal display size in pixels: 640 x 480.
+            uniform vec2 screen_size;
+
+            // Output the current vertex's atlas UV coordinates.
+            // These are interpolated during rasterization and passed to the fragment shader.
+            out vec2 uv;
+
+            void main()
+            {
+                // Align sprite origin to whole pixels.
+                // Scale the local geometry coordinates by sprite_size to obtain the position of the current vertex.
+                vec2 pixel_position = floor(sprite_position) + in_position * sprite_size;
+
+                // Convert screen-space pixel coordinates to NDC.
+                // NDC reverses the Y direction from screen coordinates: screen Y increases downwards where as NDC
+                // Y increases upwards. The visible range in NDC coordinates is [-1, 1] along each axis. That is,
+                // NDC -> screen pixel coordinates is [-1, 1] -> [0, screen_w] and [-1, 1] -> [screen_h, 0].
+                vec2 ndc;
+                ndc.x = 2.0 * pixel_position.x / screen_size.x - 1.0;
+                ndc.y = 1.0 - 2.0 * pixel_position.y / screen_size.y;
+
+                // Output the vertex position in OpenGL's clip space. This is a mandatory OpenGL output.
+                // Z = 0.0: depth is handled by sprite_system's depth ordering.
+                // W = 1.0: no perspective division effect is needed.
+                // If you want to add perspective mode, just replace w=1.0 with w=1.0 + 0.15 * ndc.y.
+                gl_Position = vec4(ndc, 0.0, 1.0);
+
+                // Scale local texture coordinates by the atlas region dimensions and translate by the atlas region
+                // origin. The input vertices creates four UV corners (one per invocation): the resulting atlas
+                // UV coordinates are then interpolated during rasterization.
+                uv = sprite_uv_region.xy + in_uv * sprite_uv_region.zw;
+            }
+            """,
+            fragment_shader="""
+            #version 330 core
+
+            // Sampler referencing the texture unit to which our atlas is bound.
+            uniform sampler2D sprite_texture;
+
+            // Interpolated atlas UV coordinates received from rasterization.
+            in vec2 uv;
+
+            // RGBA color output of the fragment shader. OpenGL automatically routes this to color attachment 0 of
+            // the active framebuffer since it is the only output.
+            out vec4 frag_color;
+
             void main()
             {
                 // Sample the atlas texture at the interpolated UV coordinates.

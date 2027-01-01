@@ -17,6 +17,7 @@ class Debug:
         self.debug_surface = pygame.Surface((render_size.x, render_size.y), pygame.SRCALPHA)
 
         self.display_debug_movement_visuals = True
+        self.profiler_lines = []
 
 
     def process_debug_inputs(self, input_state):
@@ -64,7 +65,19 @@ class Debug:
                 self.game.entity_manager.destroy(actor)
 
 
-    def update_debug_surface(self):
+    def update(self):
+        self.profiler_lines = [
+            f"FPS: {self.game.fps:.1f}",
+            f"FPS cap: {'uncapped' if self.game.display.fps_cap == 0 else self.game.display.fps_cap}",
+            f"Ticks: {self.game.world.tick}",
+            f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
+            f"Player goal: {self.game.world.goal.get(self.game.world.player, None)}",
+            f"Player state: {self.game.world.action_state[self.game.world.player].state}",
+            f"Player eid: {self.game.world.player}",
+            f"Active push controllers: {len(self.game.world.push_controller)}",
+        ]
+        return
+
         self.debug_surface.fill((0, 0, 0, 0))
         world = self.game.world
         camera_pos = world.world_camera.position
@@ -76,7 +89,6 @@ class Debug:
             self.draw_actor_canonical_positions(world, camera_pos, viewport_size)
 
         self.draw_pause_label()
-        self.draw_profiler_overlay()
 
 
     def draw_waypoint_tiles(self, world, camera_pos, viewport_size):
@@ -123,22 +135,3 @@ class Debug:
             text_surface = self.label_font.render("Paused", False, "white", "black")
             text_box_rect = text_surface.get_rect(midleft=text_box_pos)
             self.debug_surface.blit(text_surface, text_box_rect)
-
-
-    def draw_profiler_overlay(self):
-        lines = [
-            f"FPS: {self.game.fps:.1f}",
-            f"FPS cap: {'uncapped' if self.game.display.fps_cap == 0 else self.game.display.fps_cap}",
-            f"Ticks: {self.game.world.tick}",
-            f"Player angle: {self.game.world.facing_angle[self.game.world.player]}",
-            f"Player goal: {self.game.world.goal.get(self.game.world.player, None)}",
-            f"Player state: {self.game.world.action_state[self.game.world.player].state}",
-            f"Player eid: {self.game.world.player}",
-            f"Active push controllers: {len(self.game.world.push_controller)}",
-        ]
-        y = 4
-
-        for line in lines:
-            text_surface = self.debug_font.render(line, False, "white")
-            self.debug_surface.blit(text_surface, (4, y))
-            y += 14
