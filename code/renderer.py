@@ -3,7 +3,9 @@ import moderngl
 import numpy as np
 
 
-INSTANCE_STRIDE = 8 * 4  # 8 float32 values per instance
+INSTANCE_STRIDE = 8 * 4         # 8 float32 values per instance
+WIDGET_INSTANCE_STRIDE = 8 * 4         # 8 float32 values per instance
+TEXT_INSTANCE_STRIDE = 12 * 4   # 12 float32 values per instance
 
 
 class Renderer:
@@ -34,8 +36,11 @@ class Renderer:
         self.terrain_buffer = None
         self.terrain_instance_count = 0
 
+        self.widget_instance_capacity = 4096
+        self.widget_instance_buffer = ctx.buffer(reserve=self.widget_instance_capacity * WIDGET_INSTANCE_STRIDE, dynamic=True)
+
         self.text_instance_capacity = 4096
-        self.text_instance_buffer = ctx.buffer(reserve=self.text_instance_capacity * INSTANCE_STRIDE, dynamic=True)
+        self.text_instance_buffer = ctx.buffer(reserve=self.text_instance_capacity * TEXT_INSTANCE_STRIDE, dynamic=True)
 
         # Scene framebuffer
         self.scene_texture = ctx.texture(render_size, 4)  # Create a render_size (640x480p) canvas. 4: color components.
@@ -46,6 +51,7 @@ class Renderer:
 
         # Shader programs
         self.sprite_program = self.create_sprite_program()
+        self.widget_program = self.create_widget_program()
         self.text_program = self.create_text_program()
         self.present_program = self.create_present_program()
 
@@ -58,11 +64,18 @@ class Renderer:
             ]
         )
         self.terrain_vao = None
+        self.widget_vao = ctx.vertex_array(
+            self.widget_program,
+            [
+                (self.vbo, "2f 2f", "in_position", "in_uv"),
+                (self.instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
+            ]
+        )
         self.text_vao = ctx.vertex_array(
             self.text_program,
             [
                 (self.vbo, "2f 2f", "in_position", "in_uv"),
-                (self.text_instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
+                (self.text_instance_buffer, "2f 2f 4f 4f /i", "glyph_position", "glyph_size", "glyph_uv_region", "glyph_color")
             ]
         )
         self.present_vao = ctx.vertex_array(
@@ -78,21 +91,13 @@ class Renderer:
         # in draw_sprites() we use atlas.use(location=0), binding atlas texture to texture unit 0 and allowing
         # sprite_program to use the atlas texture as the sprite_texture.
         self.text_program["screen_size"].value = render_size
-        self.text_program["sprite_texture"].value = 0  # Glyph texture atlas is slot 0
+        self.text_program["glyph_texture"].value = 0  # Glyph texture atlas is slot 0
         self.present_program["scene"].value = 0  # Tells present_program to sample from texture unit 0. Later, in
         # end_frame(), scene_texture is bound to texture unit 0.
 
         # Configure color blending when BLEND is enabled:
         # result = source * source_alpha + destination * (1 - source_alpha)
         ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
-
-        # UI related rendering
-        self.ui_texture = ctx.texture(render_size, 4)
-        self.ui_texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
-
-        # Debug related rendering
-        self.debug_texture = ctx.texture(render_size, 4)
-        self.debug_texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
 
     def load_sprite_atlas(self, surface):
@@ -165,6 +170,22 @@ class Renderer:
         self.sprite_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
 
 
+    def draw_ui_widgets(self, instances):
+        count = len(instances)
+        if count == 0:
+            return
+        if count > self.widget_instance_capacity:
+            # Dynamically expand the instance buffer when there are too many instances.
+            self.widget_instance_capacity = max(count, self.widget_instance_capacity * 2)
+            self.widget_instance_buffer.orphan(self.widget_instance_capacity * WIDGET_INSTANCE_STRIDE)
+
+        self.widget_instance_buffer.write(instances.tobytes())  # Upload sprite instance attributes to the instance buffer.
+        # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
+        # framebuffer.
+        self.sprite_atlas.use(location=0)
+        self.widget_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
+
+
     def draw_ui_text(self, instances):
         count = len(instances)
         if count == 0:
@@ -172,7 +193,7 @@ class Renderer:
         if count > self.text_instance_capacity:
             # Dynamically expand the instance buffer when there are too many instances.
             self.text_instance_capacity = max(count, self.text_instance_capacity * 2)
-            self.text_instance_buffer.orphan(self.text_instance_capacity * INSTANCE_STRIDE)
+            self.text_instance_buffer.orphan(self.text_instance_capacity * TEXT_INSTANCE_STRIDE)
 
         self.text_instance_buffer.write(instances.tobytes())  # Upload text instance attributes to the instance buffer.
         # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
@@ -228,18 +249,6 @@ class Renderer:
                 (self.terrain_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
             ]
         )
-
-
-    def draw_debug(self, surface):
-        self.debug_texture.write(pygame.image.tobytes(surface, "RGBA", True))
-        self.debug_texture.use(location=0)
-        self.present_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4)
-
-
-    def draw_ui(self, surface):
-        self.ui_texture.write(pygame.image.tobytes(surface, "RGBA", True))
-        self.ui_texture.use(location=0)
-        self.present_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4)
 
 
     def create_sprite_program(self):
@@ -335,7 +344,8 @@ class Renderer:
             """
         )
 
-    def create_text_program(self):
+
+    def create_widget_program(self):
         return self.ctx.program(
             vertex_shader="""
             #version 330 core
@@ -356,27 +366,14 @@ class Renderer:
 
             void main()
             {
-                // Align sprite origin to whole pixels.
-                // Scale the local geometry coordinates by sprite_size to obtain the position of the current vertex.
                 vec2 pixel_position = floor(sprite_position) + in_position * sprite_size;
 
-                // Convert screen-space pixel coordinates to NDC.
-                // NDC reverses the Y direction from screen coordinates: screen Y increases downwards where as NDC
-                // Y increases upwards. The visible range in NDC coordinates is [-1, 1] along each axis. That is,
-                // NDC -> screen pixel coordinates is [-1, 1] -> [0, screen_w] and [-1, 1] -> [screen_h, 0].
                 vec2 ndc;
                 ndc.x = 2.0 * pixel_position.x / screen_size.x - 1.0;
                 ndc.y = 1.0 - 2.0 * pixel_position.y / screen_size.y;
 
-                // Output the vertex position in OpenGL's clip space. This is a mandatory OpenGL output.
-                // Z = 0.0: depth is handled by sprite_system's depth ordering.
-                // W = 1.0: no perspective division effect is needed.
-                // If you want to add perspective mode, just replace w=1.0 with w=1.0 + 0.15 * ndc.y.
                 gl_Position = vec4(ndc, 0.0, 1.0);
 
-                // Scale local texture coordinates by the atlas region dimensions and translate by the atlas region
-                // origin. The input vertices creates four UV corners (one per invocation): the resulting atlas
-                // UV coordinates are then interpolated during rasterization.
                 uv = sprite_uv_region.xy + in_uv * sprite_uv_region.zw;
             }
             """,
@@ -398,6 +395,66 @@ class Renderer:
                 // Sample the atlas texture at the interpolated UV coordinates.
                 // Syntax is texture(sampler, texCoord).
                 frag_color = texture(sprite_texture, uv);
+            }
+            """
+        )
+
+
+    def create_text_program(self):
+        return self.ctx.program(
+            vertex_shader="""
+            #version 330 core
+
+            // This is pretty much identical to the sprite_program except camera_offset isn't included in the calc so
+            // I'm omitting inline comments that are identical.
+            in vec2 in_position;
+            in vec2 in_uv;
+
+            in vec2 glyph_position;
+            in vec2 glyph_size;
+            in vec4 glyph_uv_region;
+            in vec4 glyph_color;
+
+            uniform vec2 screen_size;
+
+            out vec2 uv;
+            out vec4 color;
+
+            void main()
+            {
+                // Align sprite origin to whole pixels.
+                // Scale the local geometry coordinates by sprite_size to obtain the position of the current vertex.
+                vec2 pixel_position = floor(glyph_position) + in_position * glyph_size;
+
+                vec2 ndc;
+                ndc.x = 2.0 * pixel_position.x / screen_size.x - 1.0;
+                ndc.y = 1.0 - 2.0 * pixel_position.y / screen_size.y;
+
+                gl_Position = vec4(ndc, 0.0, 1.0);
+
+                uv = glyph_uv_region.xy + in_uv * glyph_uv_region.zw;
+                color = glyph_color * mix(0.8, 1.0, in_uv.y);
+            }
+            """,
+            fragment_shader="""
+            #version 330 core
+
+            // Sampler referencing the texture unit to which our atlas is bound.
+            uniform sampler2D glyph_texture;
+
+            // Interpolated atlas UV coordinates received from rasterization.
+            in vec2 uv;
+            in vec4 color;
+
+            // RGBA color output of the fragment shader. OpenGL automatically routes this to color attachment 0 of
+            // the active framebuffer since it is the only output.
+            out vec4 frag_color;
+
+            void main()
+            {
+                // Sample the atlas texture at the interpolated UV coordinates.
+                // Syntax is texture(sampler, texCoord).
+                frag_color = texture(glyph_texture, uv) * color;
             }
             """
         )

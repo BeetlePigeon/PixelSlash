@@ -16,8 +16,11 @@ class SpriteAnchor(Enum):
     BIG_ENEMY_WALK = Vec2i(-59, -79)        # Between feet
 
     # Objects
-    CHEST = Vec2i(-16, -23)             # Middle area of the bottom of the chest
-    DEBUG_FLAG = Vec2i(-7, -51)         # Center of flagpole base
+    CHEST = Vec2i(-16, -23)                 # Middle area of the bottom of the chest
+    DEBUG_FLAG = Vec2i(-7, -51)             # Center of flagpole base
 
     # Tiles
-    FLOOR_BLOCK = Vec2i(-16, -10)       # Center of the block's top face
+    FLOOR_BLOCK = Vec2i(-16, -10)           # Center of the block's top face
+
+    # UI
+    DEBUG_MENU_PANEL = Vec2i(320, 240)      # Center of the image

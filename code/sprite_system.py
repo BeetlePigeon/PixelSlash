@@ -38,6 +38,8 @@ def sprite_system(world, renderer, render_alpha):
     renderer.draw_terrain()
     sprite_instances = build_sprite_instances(world, world.sprite, render_alpha)
     renderer.draw_sprites(sprite_instances)
+    if world.game.state.ui.debug_menu_open:
+        renderer.draw_ui_widgets(world.game.state.ui.widget_instances)
     renderer.draw_ui_text(world.game.state.ui.text_instances)
 
 

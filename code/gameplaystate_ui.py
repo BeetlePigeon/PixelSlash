@@ -22,7 +22,16 @@ class GameplayUI:
         font_path = Path(__file__).resolve().parent.parent
         self.player_message_font = pygame.font.Font(font_path / "fonts" / "roboto.ttf", 18)
 
+        self.debug_menu_open = True
+
+        self.widget_instances = []
         self.text_instances = []
+        self.text_colors = {
+            "white": (1.0, 1.0, 1.0, 1.0),
+            "yellow": (1.0, 1.0, 0.0, 1.0),
+            "gold": (165/255, 146/255, 99/255, 1.0),
+            "red": (1.0, 0.0, 0.0, 1.0),
+        }
 
 
     def handle_ui_interaction(self, widget, button):
@@ -90,7 +99,7 @@ class GameplayUI:
         self.player_text_panel_open = False
 
 
-    def string_to_glyph_instances(self, string, font_name, font_size, render_pos):
+    def string_to_glyph_instances(self, string, render_pos, font_name, font_size, color):
         metadata = self.game.asset_manager.glyph_metadata
         cursor_x, cursor_y = render_pos.x, render_pos.y
         instances = []
@@ -104,15 +113,41 @@ class GameplayUI:
                     cursor_x + char_metadata["offset"][0],
                     cursor_y + char_metadata["offset"][1],
                     char_metadata["size"][0], char_metadata["size"][1],
-                    *char_metadata["uv_region"]
+                    *char_metadata["uv_region"],
+                    *color,
                 ))
             cursor_x += char_metadata["advance"]
 
         return instances
 
 
-    def update(self):
-        """Updates UI sprites and renders them to the screen."""
+    def update_instance_data(self):
+        """Updates UI sprite instance data in preparation for rendering."""
+        self.build_widget_instances()
+        self.build_text_instances()
+
+
+    def build_widget_instances(self):
+        draw_list = []
+
+        render_pos = Vec2i(0, 0)
+        sprite_data = self.game.asset_manager.image_metadata["menu_panel"]
+        sprite_offset = sprite_data["anchor"].value
+        x = render_pos.x + sprite_offset.x
+        y = render_pos.y + sprite_offset.y
+        w, h = sprite_data["size"]
+        draw_list.append((
+            x, y, w, h,
+            *sprite_data["uv_region"]
+        ))
+
+        self.widget_instances = np.array(
+            draw_list,
+            dtype="float32"
+        ).reshape(-1, 8)
+
+
+    def build_text_instances(self):
         while self.console_messages:
             _, tick = self.console_messages[0]
             if self.game.world.tick - tick < self.console_message_duration:
@@ -122,21 +157,23 @@ class GameplayUI:
         text_instances = []
         for index, (message, tick) in enumerate(self.console_messages):
             render_pos = Vec2i(60, 20 + index * 22)
-            text_instances.extend(self.string_to_glyph_instances("Player:" + message, "roboto", 18, render_pos))
+            text_instances.extend(self.string_to_glyph_instances("Player:", render_pos, "roboto", 18, self.text_colors["gold"]))
+            render_pos = Vec2i(120, 20 + index * 22)
+            text_instances.extend(self.string_to_glyph_instances(message, render_pos, "roboto", 18, self.text_colors["white"]))
 
         if self.player_text_panel_open:
             render_pos = Vec2i(320, 440)
             if len(self.player_message) > 0:
-                text_instances.extend(self.string_to_glyph_instances("".join(self.player_message), "roboto", 18, render_pos))
+                text_instances.extend(self.string_to_glyph_instances("".join(self.player_message), render_pos, "roboto", 18, self.text_colors["white"]))
             else:
-                text_instances.extend(self.string_to_glyph_instances(" ", "roboto", 18, render_pos))
+                text_instances.extend(self.string_to_glyph_instances(" ", render_pos, "roboto", 18, self.text_colors["white"]))
 
         render_pos = Vec2i(4, 20)
         for line in self.game.state.debug.profiler_lines:
-            text_instances.extend(self.string_to_glyph_instances(line, "boldpixels", 16, render_pos))
+            text_instances.extend(self.string_to_glyph_instances(line, render_pos, "boldpixels", 16, self.text_colors["yellow"]))
             render_pos += Vec2i(0, 10)
 
         self.text_instances = np.array(
             text_instances,
             dtype="float32"
-        ).reshape(-1, 8)
+        ).reshape(-1, 12)

@@ -65,7 +65,7 @@ class Debug:
                 self.game.entity_manager.destroy(actor)
 
 
-    def update(self):
+    def update_debug_lines(self):
         self.profiler_lines = [
             f"FPS: {self.game.fps:.1f}",
             f"FPS cap: {'uncapped' if self.game.display.fps_cap == 0 else self.game.display.fps_cap}",

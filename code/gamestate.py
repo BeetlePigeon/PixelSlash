@@ -191,8 +191,8 @@ class StateGameplay(State):
         self.game.entity_manager.cleanup(self.game.world)
 
         # Update UI and debug elements.
-        self.ui.update()
-        self.debug.update()
+        self.debug.update_debug_lines()
+        self.ui.update_instance_data()
 
 
     def draw(self, render_alpha):

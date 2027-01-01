@@ -122,6 +122,12 @@ class AssetManager:
             "anchor": SpriteAnchor.CHEST
         }
 
+        # UI Widgets
+        self.image_metadata["menu_panel"] = {
+            "image": self.load_image("ui", "menu_box.png"),
+            "anchor": SpriteAnchor.DEBUG_MENU_PANEL,
+        }
+
         # Debug
         self.image_metadata["waypoint_tile"] = {
             "image": self.load_image("debug", "debug_waypoint_decal.png"),
