@@ -3,10 +3,11 @@ from facing_utils import Facing
 from action_states import Idle, Walk, Attack
 from sprite_anchor import SpriteAnchor
 import pygame
+import pygame.freetype
 import math
 
 
-eight_way_dirs = [
+EIGHT_WAY_DIRS = [
     Facing.S,
     Facing.SW,
     Facing.W,
@@ -17,7 +18,7 @@ eight_way_dirs = [
     Facing.SE
 ]
 
-custom_eight_way_dirs = [
+CUSTOM_EIGHT_WAY_DIRS = [
     Facing.N,
     Facing.NE,
     Facing.E,
@@ -28,6 +29,70 @@ custom_eight_way_dirs = [
     Facing.NW
 ]
 
+CHARACTERS = [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h",
+    "i",
+    "j",
+    "k",
+    "l",
+    "m",
+    "n",
+    "o",
+    "p",
+    "q",
+    "r",
+    "s",
+    "t",
+    "u",
+    "v",
+    "w",
+    "x",
+    "y",
+    "z",
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H",
+    "I",
+    "J",
+    "K",
+    "L",
+    "M",
+    "N",
+    "O",
+    "P",
+    "Q",
+    "R",
+    "S",
+    "T",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y",
+    "Z",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "0",
+]
 
 class AnimationClip:
     """Specifies the number of ticks each frame of an animation sequence should play."""
@@ -48,6 +113,7 @@ class AnimationClip:
 class AssetManager:
     def __init__(self):
         self.image_metadata = {}
+        self.glyph_metadata = {}
         # image_metadata["player_idle_s_0"] ->
         # {
         #   "image": <<pygame Surf>>
@@ -59,6 +125,7 @@ class AssetManager:
 
         base_path = Path(__file__).resolve().parent.parent
         self.graphics_path = base_path / "sprites"
+        self.fonts_path = base_path / "fonts"
 
         # animation_clips specifies which frame of an animation/sprite sheet row to use for a given tick.
         #
@@ -91,12 +158,51 @@ class AssetManager:
         }
 
 
+    def load_sprites(self):
+        """
+        Loads all the sprites used in the game and pairs them along with their metadata to their animation key in
+        image_metadata.
+        """
+        # Player
+        self.load_player_sheets()
+
+        # Enemies
+        self.load_small_enemy_sheets()
+        self.load_big_enemy_sheets()
+
+        # Tiles
+        self.image_metadata["block"] = {
+            "image": self.load_image("tiles", "block.png"),
+            "anchor": SpriteAnchor.FLOOR_BLOCK
+        }
+        self.image_metadata["water"] = {
+            "image": self.load_image("tiles", "water.png"),
+            "anchor": SpriteAnchor.FLOOR_BLOCK
+        }
+
+        # Objects
+        self.image_metadata["chest"] = {
+            "image": self.load_image("objects", "chest.png"),
+            "anchor": SpriteAnchor.CHEST
+        }
+
+        # Debug
+        self.image_metadata["waypoint_tile"] = {
+            "image": self.load_image("debug", "debug_waypoint_decal.png"),
+            "anchor": SpriteAnchor.FLOOR_BLOCK
+        }
+        self.image_metadata["goal_tile"] = {
+            "image": self.load_image("debug", "debug_goal_flag.png"),
+            "anchor": SpriteAnchor.DEBUG_FLAG
+        }
+
+
     def load_player_sheets(self):
         self.load_sheet(
             animation_set="player",
             action_state=Idle,
             sheet=self.load_image("characters", "player_idle.png"),
-            directions=custom_eight_way_dirs,
+            directions=CUSTOM_EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.PLAYER_IDLE
         )
 
@@ -104,7 +210,7 @@ class AssetManager:
             animation_set="player",
             action_state=Walk,
             sheet=self.load_image("characters", "player_walk.png"),
-            directions=custom_eight_way_dirs,
+            directions=CUSTOM_EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.PLAYER_WALK
         )
 
@@ -112,7 +218,7 @@ class AssetManager:
             animation_set="player",
             action_state=Attack,
             sheet=self.load_image("characters", "player_attack.png"),
-            directions=custom_eight_way_dirs,
+            directions=CUSTOM_EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.PLAYER_WALK
         )
 
@@ -122,7 +228,7 @@ class AssetManager:
             animation_set="small_enemy",
             action_state=Idle,
             sheet=self.load_image("characters", "small_enemy_idle.png"),
-            directions=eight_way_dirs,
+            directions=EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.SMALL_ENEMY_IDLE
         )
 
@@ -130,7 +236,7 @@ class AssetManager:
             animation_set="small_enemy",
             action_state=Walk,
             sheet=self.load_image("characters", "small_enemy_walk.png"),
-            directions=eight_way_dirs,
+            directions=EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.SMALL_ENEMY_WALK
         )
 
@@ -140,7 +246,7 @@ class AssetManager:
             animation_set="big_enemy",
             action_state=Idle,
             sheet=self.load_image("characters", "big_enemy_idle.png"),
-            directions=eight_way_dirs,
+            directions=EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.BIG_ENEMY_IDLE
         )
 
@@ -148,7 +254,7 @@ class AssetManager:
             animation_set="big_enemy",
             action_state=Walk,
             sheet=self.load_image("characters", "big_enemy_walk.png"),
-            directions=eight_way_dirs,
+            directions=EIGHT_WAY_DIRS,
             anchor=SpriteAnchor.BIG_ENEMY_WALK
         )
 
@@ -188,46 +294,29 @@ class AssetManager:
         return pygame.image.load(path)
 
 
-    def load(self):
-        """
-        Loads all the sprites used in the game and pairs them along with their metadata to their animation key in
-        image_metadata.
-        """
-        # Player
-        self.load_player_sheets()
-
-        # Enemies
-        self.load_small_enemy_sheets()
-        self.load_big_enemy_sheets()
-
-        # Tiles
-        self.image_metadata["block"] = {
-            "image": self.load_image("tiles", "block.png"),
-            "anchor": SpriteAnchor.FLOOR_BLOCK
-        }
-        self.image_metadata["water"] = {
-            "image": self.load_image("tiles", "water.png"),
-            "anchor": SpriteAnchor.FLOOR_BLOCK
-        }
-
-        # Objects
-        self.image_metadata["chest"] = {
-            "image": self.load_image("objects", "chest.png"),
-            "anchor": SpriteAnchor.CHEST
-        }
-
-        # Debug
-        self.image_metadata["waypoint_tile"] = {
-            "image": self.load_image("debug", "debug_waypoint_decal.png"),
-            "anchor": SpriteAnchor.FLOOR_BLOCK
-        }
-        self.image_metadata["goal_tile"] = {
-            "image": self.load_image("debug", "debug_goal_flag.png"),
-            "anchor": SpriteAnchor.DEBUG_FLAG
-        }
+    def load_fonts(self):
+        self.load_font("thaleah", 16, "ThaleahFat.ttf")
 
 
-    def pack_images(self, images, atlas_width, padding):
+    def load_font(self, font_name, font_size, *path_parts):
+        path = self.fonts_path.joinpath(*path_parts)
+        font = pygame.freetype.Font(path)
+        font.antialiased = False
+        for char in CHARACTERS:
+            surface, rect = font.render(char, fgcolor="white", size=font_size)
+            metrics = font.get_metrics(char, size=font_size)[0]
+            h_advance = metrics[4]
+            key = f"{font_name}_{font_size}_{char}"
+            self.glyph_metadata[key] = {
+                "image": surface,
+                "size": surface.get_size(),
+                "offset": (rect.x, -rect.y),
+                "advance": h_advance,
+            }
+
+
+    @staticmethod
+    def pack_images(images, atlas_width, padding):
         """
         Pack images into horizontal shelves. This helps the atlas to be created in a space-efficient manner.
 
@@ -271,18 +360,18 @@ class AssetManager:
         return placements, used_width, used_height
 
 
-    def build_atlas(self, max_texture_size, padding=0):
+    def build_atlas(self, image_library, max_texture_size, padding=0):
         """
-        Builds an atlas: a pygame Surface containing a packed arrangement of every frame of every direction and
+        Builds a sprite atlas: a pygame Surface containing a packed arrangement of every frame of every direction and
         animation combination for every animation set in the game. Stores the relevant metadata to retrieve the sprite
         image from this single Surface in image_metadata.
 
-        Currently only a single atlas is used for the entire game. Later, multiple atlases may be used (for example,
-        an atlas for sprites that are used throughout the game and additional atlases that have sprites only used in
-        a particular area or map). This would reduce the amount of memory used by sprites at any given time (called
-        'asset streaming'.)
+        Currently only a single sprite atlas is used for the entire game. Later, multiple atlases may be used (e.g.
+        an atlas for sprites that are used throughout the game with additional sprite atlases that have sprites only
+        used in a particular area or map). This would reduce the amount of memory used by sprites at any given time
+        (called 'asset streaming'.)
         """
-        images = [(image_id, metadata["image"]) for image_id, metadata in self.image_metadata.items()]
+        images = [(image_id, metadata["image"]) for image_id, metadata in image_library.items()]
 
         # Sort by height, tallest first.
         images.sort(key=lambda item: item[1].get_height(), reverse=True)
@@ -326,7 +415,7 @@ class AssetManager:
             w, h = image.get_size()
 
             atlas.blit(image, (x, y))
-            metadata = self.image_metadata[image_id]
+            metadata = image_library[image_id]
 
             metadata["size"] = (w, h)
             metadata["atlas_id"] = 0

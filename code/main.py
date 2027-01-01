@@ -40,12 +40,17 @@ class Game:
         # Entity manager
         self.entity_manager = EntityManager()
 
-        # Asset manager
+        # Asset manager - load and build sprite and font atlas textures
         self.asset_manager = AssetManager()
-        self.asset_manager.load()
+        self.asset_manager.load_sprites()
         max_texture_size = self.display.ctx.info["GL_MAX_TEXTURE_SIZE"]
-        atlas = self.asset_manager.build_atlas(max_texture_size)
-        self.renderer.load_atlas(atlas)
+        sprite_atlas = self.asset_manager.build_atlas(self.asset_manager.image_metadata, max_texture_size)
+        self.renderer.load_sprite_atlas(sprite_atlas)
+
+        self.asset_manager.load_fonts()
+        glyph_atlas = self.asset_manager.build_atlas(self.asset_manager.glyph_metadata, max_texture_size, padding=1)
+        self.renderer.load_glyph_atlas(glyph_atlas)
+        pygame.image.save(glyph_atlas, "glyph_atlas_test.png")
 
         # World
         self.world = World(self, self.entity_manager)

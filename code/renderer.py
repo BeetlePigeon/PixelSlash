@@ -10,7 +10,8 @@ class Renderer:
     def __init__(self, ctx, render_size):
         self.ctx = ctx
         self.render_size = render_size
-        self.atlas = None
+        self.sprite_atlas = None
+        self.glyph_atlas = None
 
         # Geometry that is used by every sprite
         vertices = np.array([
@@ -80,13 +81,22 @@ class Renderer:
         self.debug_texture.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
 
-    def load_atlas(self, surface):
-        self.atlas = self.ctx.texture(surface.get_size(), 4, pygame.image.tobytes(surface, "RGBA", True))
-        self.atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
+    def load_sprite_atlas(self, surface):
+        self.sprite_atlas = self.ctx.texture(surface.get_size(), 4, pygame.image.tobytes(surface, "RGBA", True))
+        self.sprite_atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
         # Prevent sampling from wrapping.
-        self.atlas.repeat_x = False
-        self.atlas.repeat_y = False
+        self.sprite_atlas.repeat_x = False
+        self.sprite_atlas.repeat_y = False
+
+
+    def load_glyph_atlas(self, surface):
+        self.glyph_atlas = self.ctx.texture(surface.get_size(), 4, pygame.image.tobytes(surface, "RGBA", True))
+        self.glyph_atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
+
+        # Prevent sampling from wrapping.
+        self.glyph_atlas.repeat_x = False
+        self.glyph_atlas.repeat_y = False
 
 
     def begin_frame(self):
@@ -129,7 +139,7 @@ class Renderer:
         self.instance_buffer.write(instances.tobytes())  # Upload sprite instance attributes to the instance buffer.
         # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
         # framebuffer.
-        self.atlas.use(location=0)
+        self.sprite_atlas.use(location=0)
         self.sprite_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
 
 
@@ -186,7 +196,7 @@ class Renderer:
         """Renders terrain instances into the scene framebuffer using atlas texture."""
         if self.terrain_instance_count == 0:
             return
-        self.atlas.use(location=0)
+        self.sprite_atlas.use(location=0)
         self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
 
 
