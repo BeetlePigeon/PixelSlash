@@ -12,7 +12,6 @@ def animation_system(world):
         'image': <Surface(65x75x32, global_alpha=255)>,
         'anchor': <SpriteAnchor.PLAYER_IDLE: Vec2i(x=-30, y=-62)>,
         'size': (65, 75),
-        'atlas_id': 0,
         'uv_region': (0.746268656716418, 0.319318786588611, 0.03731343283582089, 0.03991484832357637)
      }
 

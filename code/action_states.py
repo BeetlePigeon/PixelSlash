@@ -144,7 +144,7 @@ class SkillState(State):
         for event in events:
             match event:
                 case StateTransition():
-                    if event.state == Dash:
+                    if issubclass(event.state, SkillState):
                         world.action_state[actor].request_transition(world, actor, event.state(self.skill_runtime))
                     else:
                         world.action_state[actor].request_transition(world, actor, event.state())
@@ -176,7 +176,7 @@ class Attack(SkillState):
 class DashWindup(SkillState):
     animation_str = "idle"
     def can_transition(self, state):
-        return state in {Idle, Dash}
+        return state in {Idle, GettingPushed, Dash}
 
 
 class Dash(SkillState):

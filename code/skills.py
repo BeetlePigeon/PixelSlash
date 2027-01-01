@@ -12,8 +12,8 @@ class SkillRuntime:
     """
     start_tick: int
     skill: Skill
-    position: Vec2i
-    target: int
+    position: Vec2i | None
+    target: int | None
 
 
     def elapsed(self, tick):

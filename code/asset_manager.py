@@ -92,6 +92,39 @@ CHARACTERS = [
     "8",
     "9",
     "0",
+    "!",
+    "@",
+    "#",
+    "$",
+    "%",
+    "^",
+    "&",
+    "*",
+    "(",
+    ")",
+    "`",
+    "~",
+    "-",
+    "_",
+    "=",
+    "+",
+    "{",
+    "[",
+    "}",
+    "]",
+    "\\",
+    "|",
+    ":",
+    ";",
+    "'",
+    "\"",
+    ",",
+    "<",
+    ".",
+    ">",
+    "/",
+    "?",
+    " ",
 ]
 
 class AnimationClip:
@@ -119,7 +152,6 @@ class AssetManager:
         #   "image": <<pygame Surf>>
         #   "anchor": SpriteAnchor.PLAYER_IDLE
         #   "size": (36, 64)
-        #   "atlas_id": 0,
         #   "uv_region: (0.235, 0.250, 0.05, 0.10)
         # }
 
@@ -418,7 +450,6 @@ class AssetManager:
             metadata = image_library[image_id]
 
             metadata["size"] = (w, h)
-            metadata["atlas_id"] = 0
             # UV coordinates are normalized: (0, 0) is the bottom left corner, (1, 1) is the top right corner.
             # Converts the image's top-left origin pixel coordinates to the bottom-left origin UV coordinates of
             # its atlas region, while also normalizing the dimensions.

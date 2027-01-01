@@ -50,7 +50,6 @@ class Game:
         self.asset_manager.load_fonts()
         glyph_atlas = self.asset_manager.build_atlas(self.asset_manager.glyph_metadata, max_texture_size, padding=1)
         self.renderer.load_glyph_atlas(glyph_atlas)
-        pygame.image.save(glyph_atlas, "glyph_atlas_test.png")
 
         # World
         self.world = World(self, self.entity_manager)
