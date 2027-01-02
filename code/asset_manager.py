@@ -48,6 +48,10 @@ class AnimationClip:
 
 
 class AssetManager:
+    """
+    Stores metadata for each texture atlas along with animation_clips, a table that dictates animation lengths
+    and number of ticks per animation frame.
+    """
     def __init__(self):
         self.image_metadata = {}
         self.glyph_metadata = {}
@@ -122,13 +126,15 @@ class AssetManager:
             "anchor": SpriteAnchor.CHEST
         }
 
-        # UI Widgets
-        self.image_metadata["menu_panel"] = {
-            "image": self.load_image("ui", "menu_box.png"),
-            "anchor": SpriteAnchor.DEBUG_MENU_PANEL,
+        # Debug visuals
+        self.image_metadata["debug_menu_panel"] = {
+            "image": self.load_image("ui", "debug_menu_panel.png"),
+            "anchor": SpriteAnchor.DEFAULT_ANCHOR,
         }
-
-        # Debug
+        self.image_metadata["debug_menu_box"] = {
+            "image": self.load_image("ui", "debug_menu_box.png"),
+            "anchor": SpriteAnchor.DEFAULT_ANCHOR,
+        }
         self.image_metadata["waypoint_tile"] = {
             "image": self.load_image("debug", "debug_waypoint_decal.png"),
             "anchor": SpriteAnchor.FLOOR_BLOCK
@@ -137,9 +143,14 @@ class AssetManager:
             "image": self.load_image("debug", "debug_goal_flag.png"),
             "anchor": SpriteAnchor.DEBUG_FLAG
         }
+        self.image_metadata["cpos_indicator"] = {
+            "image": self.load_image("debug", "cpos_indicator.png"),
+            "anchor": SpriteAnchor.CPOS_INDICATOR
+        }
 
 
     def load_player_sheets(self):
+        """Loads spritesheets per player animation."""
         self.load_sheet(
             animation_set="player",
             action_state=Idle,
@@ -232,17 +243,20 @@ class AssetManager:
 
 
     def load_image(self, *path_parts):
+        """Creates a pygame Surface with the image from the specified location."""
         path = self.graphics_path.joinpath(*path_parts)
         return pygame.image.load(path)
 
 
     def load_fonts(self):
+        """Loads individual font/size combinations."""
         self.load_font("thaleah", 16, "thaleah.ttf")
         self.load_font("boldpixels", 16, "boldpixels.ttf")
         self.load_font("roboto", 18, "roboto.ttf")
 
 
     def load_font(self, font_name, font_size, *path_parts):
+        """Turns a font .ttf file into a set of glyph images and stores them along with their metadata."""
         path = self.fonts_path.joinpath(*path_parts)
         font = pygame.freetype.Font(path)
         font.antialiased = False
@@ -307,14 +321,13 @@ class AssetManager:
 
     def build_atlas(self, image_library, max_texture_size, padding=0):
         """
-        Builds a sprite atlas: a pygame Surface containing a packed arrangement of every frame of every direction and
-        animation combination for every animation set in the game. Stores the relevant metadata to retrieve the sprite
-        image from this single Surface in image_metadata.
+        Builds a texture atlas: a pygame Surface containing a packed arrangement of images. Stores the relevant
+        metadata to retrieve the keyed image from this single Surface in image_metadata for the sprite atlas and
+        glyph_metadata for the font atlas.
 
-        Currently only a single sprite atlas is used for the entire game. Later, multiple atlases may be used (e.g.
-        an atlas for sprites that are used throughout the game with additional sprite atlases that have sprites only
-        used in a particular area or map). This would reduce the amount of memory used by sprites at any given time
-        (called 'asset streaming'.)
+        Currently only a single sprite atlas is used for the entire game. Later, multiple sprite atlases may be used
+        (e.g. an atlas for sprites that are used throughout the game + additional atlases that have area-specific
+        sprites). This would reduce the amount of memory used by sprites at any given time (called 'asset streaming'.)
         """
         images = [(image_id, metadata["image"]) for image_id, metadata in image_library.items()]
 

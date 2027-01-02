@@ -18,9 +18,10 @@ class SpriteAnchor(Enum):
     # Objects
     CHEST = Vec2i(-16, -23)                 # Middle area of the bottom of the chest
     DEBUG_FLAG = Vec2i(-7, -51)             # Center of flagpole base
+    CPOS_INDICATOR = Vec2i(-4, -4)          # Center of indicator circle
 
     # Tiles
     FLOOR_BLOCK = Vec2i(-16, -10)           # Center of the block's top face
 
     # UI
-    DEBUG_MENU_PANEL = Vec2i(320, 240)      # Center of the image
+    DEFAULT_ANCHOR = Vec2i(0, 0)            # For sprites that don't have a cpos e.g. UI elements.

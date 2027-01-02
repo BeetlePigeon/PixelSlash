@@ -1,3 +1,4 @@
+from debug import Debug
 from objects import Vec2i
 from coordinates import world_to_projected
 import numpy as np
@@ -28,19 +29,60 @@ def interpolate_cpos(prev, curr, alpha):
     )
 
 
-def sprite_system(world, renderer, render_alpha):
+def draw_system(world, renderer, render_alpha):
     """
-    Renders static terrain first.
+    Renders static terrain first. Terrain sprite instances are built just once during map creation since they are
+    static so they don't need to be prepared each frame.
     Then prepares and renders depth-sorted non-terrain sprites.
-    Terrain sprite instances are built just once during map creation since they are static so they don't need to be
-     prepared each frame.
+    Then renders UI widgets.
+    Then renders text overlays such as UI message console and the debug profiler lines.
     """
+    debug = world.game.state.debug
+    ui = world.game.state.ui
+
+    # Render the pre-built and uploaded terrain instances.
     renderer.draw_terrain()
-    sprite_instances = build_sprite_instances(world, world.sprite, render_alpha)
-    renderer.draw_sprites(sprite_instances)
-    if world.game.state.ui.debug_menu_open:
-        renderer.draw_ui_widgets(world.game.state.ui.widget_instances)
-    renderer.draw_ui_text(world.game.state.ui.text_instances)
+
+    # Build floor overlay instances such as debug waypoint markers, then dynamic sprites, then debug cpos visuals,
+    # and render them.
+    instances = debug.build_floor_overlay_sprite_instances()
+    instances.extend(build_sprite_instances(world, world.sprite, render_alpha))
+    instances.extend(debug.build_cpos_sprite_instances())
+    dynamic_instances = np.array(
+        instances,
+        dtype="float32"
+    ).reshape(-1, 8)
+    renderer.draw(
+        dynamic_instances,
+        renderer.instance_buffer,
+        renderer.sprite_atlas,
+        renderer.sprite_vao
+    )
+
+    # Build widget instances and render them.
+    widget_instances = np.array(
+        debug.build_widget_sprite_instances(),
+        dtype="float32"
+    ).reshape(-1, 8)
+    renderer.draw(
+        widget_instances,
+        renderer.widget_instance_buffer,
+        renderer.sprite_atlas,
+        renderer.widget_vao
+    )
+
+    # Build text instances and render them.
+    instances = ui.build_text_sprite_instances() + debug.build_text_sprite_instances()
+    text_instances = np.array(
+        instances,
+        dtype="float32"
+    ).reshape(-1, 12)
+    renderer.draw(
+        text_instances,
+        renderer.text_instance_buffer,
+        renderer.glyph_atlas,
+        renderer.text_vao
+    )
 
 
 def build_sprite_instances(world, sprites, render_alpha=None):
@@ -51,11 +93,16 @@ def build_sprite_instances(world, sprites, render_alpha=None):
     sprites: Dictionary of sprite components keyed by eid.
     render_alpha: Interpolation factor for dynamic sprites. None indicates no interpolation necessary (e.g. tiles.)
 
-    Returns: NumPy float32 array of shape (N, 8).
+    Returns: a list of instance data where each instance data is 8 components:
+        x, y, w, h, atlas_u, atlas_v, atlas_w, atlas_h.
     """
     draw_list = []
 
     for eid, sprite in sprites.items():
+        if world.game.state.debug.debug_menu_items["actors_visible"]["value"] is False:
+            if eid in world.actor:
+                continue
+
         transform = world.transform[eid]
         if render_alpha is None:
             cpos = transform.cpos
@@ -82,7 +129,4 @@ def build_sprite_instances(world, sprites, render_alpha=None):
 
     draw_list.sort(key=lambda item: (item[0], item[1], item[2]))
 
-    return np.array(
-        [entry[3:] for entry in draw_list],
-        dtype="float32"
-    ).reshape(-1, 8)
+    return [entry[3:] for entry in draw_list]

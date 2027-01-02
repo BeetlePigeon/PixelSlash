@@ -62,6 +62,9 @@ def set_ai_goal(world, actor, choice):
 
 
 def ai_system(world):
+    if world.game.state.debug.debug_menu_items["ai_enabled"]["value"] is False:
+        return
+
     for actor, ai in world.ai.items():
         if world.tick - ai["last_think"] < ai["think_cooldown"]:
             continue

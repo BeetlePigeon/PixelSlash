@@ -5,7 +5,8 @@ from render_priority import RenderPriority
 from occupancy_utils import add_dynamic_occupancy, remove_dynamic_occupancy, footprints
 from native_wrapper import BlockerGrid
 from action_states import ActionState
-from sprite_system import build_sprite_instances
+import numpy as np
+from draw_system import build_sprite_instances
 from skills import Skills
 
 
@@ -109,7 +110,11 @@ class World:
         # Loads map tiles and builds their collision and sprite instance data
         self.load_map_tiles(area_map["map_tiles"])
         terrain_instances = build_sprite_instances(self, self.terrain_sprite)
-        self.game.renderer.load_terrain_instances(terrain_instances)
+        terrain_instance_data = np.array(
+            terrain_instances,
+            dtype="float32"
+        ).reshape(-1, 8)
+        self.game.renderer.load_terrain_instances(terrain_instance_data)
 
         # Spawn the player
         self.player = self.spawn_player(area_map["player_spawn"])
@@ -265,9 +270,8 @@ class World:
     def spawn_small_enemy(self, spawn_tile):
         """Spawns a small enemy at spawn_tile having 'plus' footprint and gives it its components."""
         if not self.plus_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
-            if self.game.debug_mode:
-                self.game.state.ui.output_message(
-                    f"Can not spawn small_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
+            self.game.state.ui.output_message(
+                f"Can not spawn small_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
             return
 
         eid = self.entity_manager.create()
@@ -301,9 +305,8 @@ class World:
     def spawn_big_enemy(self, spawn_tile):
         """Spawns a big enemy at spawn_tile having 'big' footprint and gives it its components."""
         if not self.big_static_blockers.in_map_bounds(spawn_tile.x, spawn_tile.y):
-            if self.game.debug_mode:
-                self.game.state.ui.output_message(
-                    f"Can not spawn big_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
+            self.game.state.ui.output_message(
+                f"Can not spawn big_enemy at tile ({spawn_tile.x}, {spawn_tile.y}): out of bounds.")
             return
         eid = self.entity_manager.create()
 

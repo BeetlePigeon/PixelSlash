@@ -5,11 +5,11 @@ from navigation_system import navigation_system
 from movement_system import movement_system
 from goal_utils import set_goal
 from goal_resolution_system import goal_resolution_system
-from sprite_system import sprite_system, interpolate_cpos
+from draw_system import draw_system, interpolate_cpos
 from objects import Vec2i
 from coordinates import world_to_projected, screen_to_world
 from clickbox_utils import get_clickbox_rect
-from goal_utils import Goal, GoalMode
+from goal_utils import Goal
 import pygame
 from support import tile_center, tile_from_cpos
 from gameplaystate_ui import GameplayUI
@@ -81,10 +81,10 @@ class StateGameplay(State):
         Filters left click and shift + left click player inputs through UI elements and unconsumed inputs are processed
          as skill inputs.
         """
-        if self.mouse_over_ui(mouse_screen_pos, mouse_button):
-            return
+        consumed = self.mouse_over_ui(mouse_screen_pos, mouse_button)
 
-        self.process_skill_input(self.game.world, mouse_button, mouse_screen_pos, shift_held)
+        if not consumed:
+            self.process_skill_input(self.game.world, mouse_button, mouse_screen_pos, shift_held)
 
 
     def handle_key_press(self, key, mouse_screen_pos, shift_held):
@@ -93,15 +93,28 @@ class StateGameplay(State):
             self.ui.handle_key_input(key, shift_held)
             return
 
-        if self.mouse_over_ui(mouse_screen_pos, key):
-            return
+        consumed = self.mouse_over_ui(mouse_screen_pos, key)
 
-        if key == pygame.K_RETURN:
-            self.ui.player_text_panel_open = True
-            return
+        if not consumed:
+            if key == pygame.K_RETURN:
+                self.ui.player_text_panel_open = True
+                return
 
-        button = key
-        self.process_skill_input(self.game.world, button, mouse_screen_pos, shift_held)
+            button = key
+            self.process_skill_input(self.game.world, button, mouse_screen_pos, shift_held)
+
+
+    def mouse_over_ui(self, screen_pos, button):
+        """Filters inputs if mouse is over a UI element that consumes it."""
+        consumed = False
+        for widget, widget_data in self.ui.widgets.items():
+            origin = widget_data["render_position"]
+            size = widget_data["clickbox_size"]
+            if origin.x <= screen_pos[0] <= (origin + size).x and origin.y <= screen_pos[1] <= (origin + size).y:
+                consumed = self.ui.handle_ui_interaction(widget, button)
+                if consumed:
+                    break
+        return consumed
 
 
     def process_skill_input(self, world, button, mouse_screen_pos, shift_held):
@@ -135,17 +148,6 @@ class StateGameplay(State):
             walk_destination = tile_center(tile_from_cpos(mouse_world_pos))
             goal = Goal.walk(position=walk_destination)
             set_goal(world, actor=player, goal=goal)
-
-
-    def mouse_over_ui(self, screen_pos, button):
-        """Filters inputs if mouse is over a UI element that consumes it."""
-        consumed = False
-        for widget in self.ui.widgets:
-            if widget.collidepoint(screen_pos):
-                consumed = self.ui.handle_ui_interaction(widget, button)
-                if consumed:
-                    break
-        return consumed
 
 
     def get_hovered_target(self, mouse_pos):
@@ -190,9 +192,8 @@ class StateGameplay(State):
         # Cleanup: remove destroyed entities from component groups.
         self.game.entity_manager.cleanup(self.game.world)
 
-        # Update UI and debug elements.
-        self.debug.update_debug_lines()
-        self.ui.update_instance_data()
+        # Update debug elements.
+        self.debug.update()
 
 
     def draw(self, render_alpha):
@@ -218,4 +219,4 @@ class StateGameplay(State):
         world.game.renderer.set_camera_offset(camera_offset)
 
         # Render static terrain and then depth-sorted non-terrain sprites and then text and UI.
-        sprite_system(world, self.game.renderer, render_alpha)
+        draw_system(world, self.game.renderer, render_alpha)

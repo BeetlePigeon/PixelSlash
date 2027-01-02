@@ -48,7 +48,7 @@ class Harness:
         self.frame_timings = []
 
 
-    def run(self, num_ticks=99999, visualize=True, debug=True, simulated_tps=60):
+    def run(self, num_ticks=99999, visualize=True, simulated_tps=60):
         for _ in range(num_ticks):
             if visualize:
                 self.game.clock.tick(simulated_tps)
@@ -61,8 +61,8 @@ class Harness:
             input_state = self.get_scripted_input(tick)
             if input_state.quit or self.game.done:
                 break
-            if self.game.debug_mode:
-                self.game.state.debug.process_debug_inputs(input_state)
+            if self.game.developer_mode:
+                self.game.state.debug.process_developer_inputs(input_state)
 
             # Benchmark simulation loop
             start = time.perf_counter_ns()
@@ -127,8 +127,7 @@ class Harness:
         )
 
 
-def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True,
-                 debug=True, simulated_tps=300):
+def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True, simulated_tps=300):
     """
     Runs a test scenario, collects metrics, and outputs reports after all trials have been completed.
 
@@ -137,7 +136,6 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True,
     'num_ticks': How many ticks to let the scenario run for. Functions as a manual stopping point.
     'visualize': 'True' runs the Game.draw function so you can see the scenario run. 'False' just performs the
     simulation logic while displaying a blank screen.
-    'debug': Sets the value of game.debug_mode during the scenario.
     'simulated_tps': How many simulation ticks can run each second. Note that this is an upper bound; the real number
     of ticks ran each second is hardware constrained.
     """
@@ -146,8 +144,7 @@ def run_scenario(scenario, num_trials=1, num_ticks=3000, visualize=True,
 
     for trial in range(num_trials):
         harness = Harness(scenario=scenario)
-        harness.game.debug_mode = debug
-        harness.run(num_ticks=num_ticks, visualize=visualize, debug=debug, simulated_tps=simulated_tps)
+        harness.run(num_ticks=num_ticks, visualize=visualize, simulated_tps=simulated_tps)
         tick_timings.extend(harness.tick_timings)
         frame_timings.extend(harness.frame_timings)
 
@@ -274,7 +271,7 @@ def output_benchmark_results(tick_timings, frame_timings):
 
 
 if __name__ == '__main__':
-    run_scenario(scenarios["chaotic_battle"], num_trials=3, num_ticks=700, visualize=True, debug=True, simulated_tps=6000)
+    run_scenario(scenarios["chaotic_battle"], num_trials=3, num_ticks=700, visualize=True, simulated_tps=6000)
     with open(PROFILER_RESULTS_PATH, "w", encoding="utf-8") as file:
         write_profiler_results(file, "chaotic_battle", "Game.update_state", 2000)
     pygame.quit()

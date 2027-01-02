@@ -27,8 +27,8 @@ WORLD_UNITS = 1024
 # Internal render resolution.
 # The game draws to this fixed-size surface first, then game.display scales
 # that surface to the actual window/fullscreen size.
-INTERNAL_WIDTH = 640
-INTERNAL_HEIGHT = 480
+INTERNAL_WIDTH = 800
+INTERNAL_HEIGHT = 600
 INTERNAL_RES = Vec2i(INTERNAL_WIDTH, INTERNAL_HEIGHT)
 
 # Safe y-position for recreating a windowed display after fullscreen/borderless.

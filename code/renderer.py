@@ -4,7 +4,6 @@ import numpy as np
 
 
 INSTANCE_STRIDE = 8 * 4         # 8 float32 values per instance
-WIDGET_INSTANCE_STRIDE = 8 * 4         # 8 float32 values per instance
 TEXT_INSTANCE_STRIDE = 12 * 4   # 12 float32 values per instance
 
 
@@ -15,7 +14,7 @@ class Renderer:
         self.sprite_atlas = None
         self.glyph_atlas = None
 
-        # Geometry that is used by every sprite
+        # VBO - geometry that is used by every sprite (a unit square).
         vertices = np.array([
             # Unit square mapping from local geometry coordinates to local texture coordinates
             # XY -> local geometry coordinates (X increases to the right, Y increases downwards).
@@ -29,15 +28,18 @@ class Renderer:
 
         self.vbo = ctx.buffer(vertices.tobytes())
 
-        # Dynamic instance buffer
-        self.instance_capacity = 4096
-        self.instance_buffer = ctx.buffer(reserve=self.instance_capacity * INSTANCE_STRIDE, dynamic=True)
-
+        # Instance buffers
         self.terrain_buffer = None
         self.terrain_instance_count = 0
 
+        self.instance_capacity = 4096
+        self.instance_buffer = ctx.buffer(reserve=self.instance_capacity * INSTANCE_STRIDE, dynamic=True)
+
+        self.floor_overlay_instance_capacity = 4096
+        self.floor_overlay_instance_buffer = ctx.buffer(reserve=self.floor_overlay_instance_capacity * INSTANCE_STRIDE, dynamic=True)
+
         self.widget_instance_capacity = 4096
-        self.widget_instance_buffer = ctx.buffer(reserve=self.widget_instance_capacity * WIDGET_INSTANCE_STRIDE, dynamic=True)
+        self.widget_instance_buffer = ctx.buffer(reserve=self.widget_instance_capacity * INSTANCE_STRIDE, dynamic=True)
 
         self.text_instance_capacity = 4096
         self.text_instance_buffer = ctx.buffer(reserve=self.text_instance_capacity * TEXT_INSTANCE_STRIDE, dynamic=True)
@@ -68,7 +70,7 @@ class Renderer:
             self.widget_program,
             [
                 (self.vbo, "2f 2f", "in_position", "in_uv"),
-                (self.instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
+                (self.widget_instance_buffer, "2f 2f 4f /i", "sprite_position", "sprite_size", "sprite_uv_region")
             ]
         )
         self.text_vao = ctx.vertex_array(
@@ -90,8 +92,11 @@ class Renderer:
         self.sprite_program["sprite_texture"].value = 0  # Tells sprite_program to sample from texture unit 0. Later,
         # in draw_sprites() we use atlas.use(location=0), binding atlas texture to texture unit 0 and allowing
         # sprite_program to use the atlas texture as the sprite_texture.
+        self.sprite_program["sprite_scale"].value = (1, 1)
+        self.widget_program["screen_size"].value = render_size
+        self.widget_program["sprite_texture"].value = 0
         self.text_program["screen_size"].value = render_size
-        self.text_program["glyph_texture"].value = 0  # Glyph texture atlas is slot 0
+        self.text_program["glyph_texture"].value = 0
         self.present_program["scene"].value = 0  # Tells present_program to sample from texture unit 0. Later, in
         # end_frame(), scene_texture is bound to texture unit 0.
 
@@ -101,6 +106,10 @@ class Renderer:
 
 
     def load_sprite_atlas(self, surface):
+        """
+        Assigns the sprite atlas texture built during game initialization, configures its sampling method, and
+        prevents the sampling from wrapping.
+        """
         self.sprite_atlas = self.ctx.texture(surface.get_size(), 4, pygame.image.tobytes(surface, "RGBA", True))
         self.sprite_atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
@@ -110,6 +119,10 @@ class Renderer:
 
 
     def load_glyph_atlas(self, surface):
+        """
+        Assigns the sprite atlas texture built during game initialization, configures its sampling method, and
+        prevents the sampling from wrapping.
+        """
         self.glyph_atlas = self.ctx.texture(surface.get_size(), 4, pygame.image.tobytes(surface, "RGBA", True))
         self.glyph_atlas.filter = (moderngl.NEAREST, moderngl.NEAREST)
 
@@ -119,6 +132,10 @@ class Renderer:
 
 
     def begin_frame(self):
+        """
+        Prepares the initial draw sequence: sets the destination framebuffer, configures the viewport, and wipes the
+        current framebuffer in preparation for this frame to be drawn.
+        """
         self.scene_fbo.use()    # Sets the scene_fbo as the destination framebuffer for subsequent sprite_vao
         # and terrain_vao renders.
         self.ctx.viewport = (0, 0, *self.render_size)   # Configures our viewport with (0, 0) as the bottom-left origin
@@ -135,11 +152,10 @@ class Renderer:
         """Renders terrain instances into the scene framebuffer using atlas texture."""
         if self.terrain_instance_count == 0:
             return
-        self.sprite_atlas.use(location=0)
-        self.terrain_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=self.terrain_instance_count)
+        self.render_instances(self.terrain_instance_count, self.sprite_atlas, self.terrain_vao)
 
 
-    def draw_sprites(self, instances):
+    def draw(self, instances, instance_buffer, atlas, vao):
         """
         Draw a depth-ordered batch of sprites using the current atlas.
 
@@ -157,49 +173,30 @@ class Renderer:
         """
         count = len(instances)
         if count == 0:
+            # Nothing to draw.
             return
-        if count > self.instance_capacity:
-            # Dynamically expand the instance buffer when there are too many instances.
-            self.instance_capacity = max(count, self.instance_capacity * 2)
-            self.instance_buffer.orphan(self.instance_capacity * INSTANCE_STRIDE)
 
-        self.instance_buffer.write(instances.tobytes())  # Upload sprite instance attributes to the instance buffer.
-        # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
-        # framebuffer.
-        self.sprite_atlas.use(location=0)
-        self.sprite_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
+        self.upload_instances(instances, instance_buffer)
+        self.render_instances(count, atlas, vao)
 
 
-    def draw_ui_widgets(self, instances):
-        count = len(instances)
-        if count == 0:
-            return
-        if count > self.widget_instance_capacity:
-            # Dynamically expand the instance buffer when there are too many instances.
-            self.widget_instance_capacity = max(count, self.widget_instance_capacity * 2)
-            self.widget_instance_buffer.orphan(self.widget_instance_capacity * WIDGET_INSTANCE_STRIDE)
+    @staticmethod
+    def upload_instances(instances, instance_buffer):
+        if instances.nbytes > instance_buffer.size:
+            # Dynamically expand the instance buffer when the incoming instances exceed the current space.
+            new_size = max(instances.nbytes, instance_buffer.size * 2)
+            instance_buffer.orphan(new_size)
 
-        self.widget_instance_buffer.write(instances.tobytes())  # Upload sprite instance attributes to the instance buffer.
-        # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
-        # framebuffer.
-        self.sprite_atlas.use(location=0)
-        self.widget_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
+        # Upload instance attributes to the instance buffer.
+        instance_buffer.write(instances.tobytes())
 
 
-    def draw_ui_text(self, instances):
-        count = len(instances)
-        if count == 0:
-            return
-        if count > self.text_instance_capacity:
-            # Dynamically expand the instance buffer when there are too many instances.
-            self.text_instance_capacity = max(count, self.text_instance_capacity * 2)
-            self.text_instance_buffer.orphan(self.text_instance_capacity * TEXT_INSTANCE_STRIDE)
-
-        self.text_instance_buffer.write(instances.tobytes())  # Upload text instance attributes to the instance buffer.
-        # Bind atlas texture to texture unit 0 and render our sprite instances into the currently bound scene
-        # framebuffer.
-        self.glyph_atlas.use(location=0)
-        self.text_vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=count)
+    @staticmethod
+    def render_instances(n_instances, atlas, vao):
+        # Bind atlas texture to texture unit 0.
+        atlas.use(location=0)
+        # Render our sprite instances into the currently bound scene framebuffer.
+        vao.render(mode=moderngl.TRIANGLE_STRIP, vertices=4, instances=n_instances)
 
 
     def end_frame(self):
@@ -291,6 +288,7 @@ class Renderer:
             //  to the viewport center.
             // camera_offset = viewport_center - projected_camera_position
             uniform vec2 camera_offset;
+            uniform vec2 sprite_scale;
 
             // Output the current vertex's atlas UV coordinates.
             // These are interpolated during rasterization and passed to the fragment shader.
@@ -300,7 +298,7 @@ class Renderer:
             {
                 // Translate the sprite origin from projected map space to screen space, then align it to whole pixels.
                 // Scale the local geometry coordinates by sprite_size to obtain the position of the current vertex.
-                vec2 pixel_position = floor(sprite_position + camera_offset) + in_position * sprite_size;
+                vec2 pixel_position = floor(sprite_position + camera_offset) + in_position * sprite_size * sprite_scale;
                 
                 // Convert screen-space pixel coordinates to NDC.
                 // NDC reverses the Y direction from screen coordinates: screen Y increases downwards where as NDC
@@ -311,7 +309,7 @@ class Renderer:
                 ndc.y = 1.0 - 2.0 * pixel_position.y / screen_size.y;
                 
                 // Output the vertex position in OpenGL's clip space. This is a mandatory OpenGL output.
-                // Z = 0.0: depth is handled by sprite_system's depth ordering.
+                // Z = 0.0: depth is handled by draw_system's depth ordering.
                 // W = 1.0: no perspective division effect is needed.
                 // If you want to add perspective mode, just replace w=1.0 with w=1.0 + 0.15 * ndc.y.
                 gl_Position = vec4(ndc, 0.0, 1.0);

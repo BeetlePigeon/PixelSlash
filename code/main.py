@@ -64,7 +64,6 @@ class Game:
 
         # Developer mode
         self.developer_mode = True
-        self.debug_mode = True
         self.sim_paused = False
         self.single_tick_step_requested = False
 
@@ -127,8 +126,9 @@ class Game:
 
             key_and_mouse_buttons = self.input_handler.collect()
             input_state = self.add_mouse_pos(key_and_mouse_buttons)
-            if self.debug_mode:
-                self.state.debug.process_debug_inputs(input_state)
+
+            if self.developer_mode:
+                self.state.debug.process_developer_inputs(input_state)
 
             if not self.sim_paused or self.single_tick_step_requested:
                 # Only buffer inputs if the game is either not paused, or paused and manually advancing ticks.
